@@ -5,7 +5,9 @@
  * 同时去掉外部脚本、iframe/object/embed/base、危险 URL 和 forms。
  * 知识库另存一份去标签纯正文，供检索、知识点建议和图文降级使用。
  */
-const HTML_COURSE_MAX=3*1024*1024;
+const HTML_COURSE_MAX=5*1024*1024;
+const H5_BUNDLE_MAX=30*1024*1024;
+const H5_SANDBOX_ORIGIN='https://sandbox-course.demo.local';
 const HTML_COURSE_KIND='HTML课程';
 const HTML_BLOCK_TAGS=/^(ADDRESS|ARTICLE|ASIDE|BLOCKQUOTE|BR|DD|DIV|DL|DT|FIGCAPTION|FIGURE|FOOTER|H[1-6]|HEADER|HR|LI|MAIN|OL|P|PRE|SECTION|TABLE|TBODY|TD|TFOOT|TH|THEAD|TR|UL)$/;
 const HTML_SKIP_TAGS=/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|SVG|CANVAS|IFRAME|OBJECT|EMBED|FORM|INPUT|SELECT|TEXTAREA|NAV|FOOTER)$/;
@@ -142,12 +144,26 @@ function htmlCourseInfo(html,name){
   };
 }
 
+function htmlCourseBundleInfo(name,sizeBytes,files){
+  const list=files&&files.length?files:['index.html','assets/app.css','assets/cover.png','assets/media.mp4'];
+  return {
+    name:name||'H5互动课件包.zip',
+    title:htmlCourseName(String(name||'').replace(/\.zip$/i,''))||'H5 互动课件包',
+    payloadType:'h5_bundle',
+    sandboxOrigin:H5_SANDBOX_ORIGIN,
+    sizeBytes:sizeBytes||0,
+    size:(sizeBytes||0)>1048576?((sizeBytes||0)/1048576).toFixed(1)+' MB':Math.max(1,Math.round((sizeBytes||1024)/1024))+' KB',
+    files:list,
+    scanStatus:'已通过静态扫描（允许包内相对资源，拒绝外域 CDN 脚本）',
+    plain:'【H5 互动课件包】'+list.join(' · ')
+  };
+}
 function htmlCourseFrame(html,opts){
   opts=opts||{};
   const src=htmlCourseSafe(html);
   const h=opts.height||560;
   return '<div class="htmlc-frame-wrap">'
-    +'<div class="htmlc-frame-bar"><span><b>HTML 互动课程</b> · 安全沙箱</span><span class="hint">无同源 · 不联网 · 保留页内交互</span></div>'
+    +'<div class="htmlc-frame-bar"><span><b>HTML / H5 互动课</b> · 独立沙箱域 '+esc(H5_SANDBOX_ORIGIN)+'</span><span class="hint">无同源 · 禁外域脚本 · 保留页内交互</span></div>'
     +'<iframe class="htmlc-frame" title="'+esc(opts.title||'HTML 课程预览')+'" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" loading="lazy" style="height:'+h+'px" srcdoc="'+esc(src)+'"></iframe>'
     +'</div>';
 }
@@ -195,5 +211,5 @@ function htmlCourseUsage(){
 
 function htmlCourseUsageText(){
   const u=htmlCourseUsage();
-  return u.count?'本地已存 '+u.count+' 门 HTML 课程，约 '+Math.round(u.bytes/1024)+' KB（浏览器本地约 5 MB 上限）':'本地尚未存 HTML 课程（浏览器本地约 5 MB 上限）';
+  return u.count?'本地已存 '+u.count+' 门 HTML 课程，约 '+Math.round(u.bytes/1024)+' KB（单 HTML ≤5 MB / H5 资源包 .zip ≤30 MB）':'本地尚未存 HTML 课程（单 HTML ≤5 MB / H5 资源包 .zip ≤30 MB）';
 }

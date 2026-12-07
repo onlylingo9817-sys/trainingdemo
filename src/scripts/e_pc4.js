@@ -64,11 +64,12 @@ function coachNewTicket(o){
   x.log.unshift({t:today,who:meShort(),act:'创建辅导项目',note:x.src});
   S.tickets.push(x);return x;
 }
-const COACH_SOP=['入店前两周','入店前一周','入店前两天','入店当天 Day1','入店当天 Day2','入店第3天','远程陪跑','30天总结'];
+const COACH_SOP=['到店前准备','现场实操','复盘跟踪'];
+const COACH_SOP_CHECKLIST=['确认门店薄弱指标与在售车型','携带实操观察清单与话术卡','完成重点岗位 1v1 陪跑','约定 7 天后复测与跟进人'];
 function coachSopDates(x){
   const start=x.visitDate||today;
   const add=(d,n)=>{const t=new Date(d+'T00:00:00');t.setDate(t.getDate()+n);return fmt(t)};
-  return COACH_SOP.map((stage,i)=>({stage,date:[add(start,-14),add(start,-7),add(start,-2),start,add(start,1),add(start,3),null,add(start,30)][i],offset:[-14,-7,-2,0,1,3,null,30][i]}));
+  return COACH_SOP.map((stage,i)=>({stage,date:[add(start,-3),start,add(start,7)][i],offset:[-3,0,7][i]}));
 }
 A.coachNewManual=()=>{openDlg('新建辅导项目','<div class="hint" style="margin-bottom:10px">线下辅导在门店里做，不一定有系统推荐。手动建一个辅导项目，之后按 SOP 阶段记录现场过程。</div>'
   +'<div class="f"><label><b>*</b>门店名称</label><div class="in"><input type="text" id="cm_store" placeholder="如：北京望京店" style="width:100%"></div></div>'
@@ -442,7 +443,7 @@ function coachSopHtml(x){
   const days=coachSopDates(x);
   const first=days[0].date,last=days[days.length-1].date;
   const noteId='sop_note_'+x.id;
-  return '<div class="card coach-sop"><div class="coach-sop-head"><div><h3>线下 SOP 记录 <span class="hint">以实际到店日为锚点自动推算；没发生的节点不用记</span></h3>'
+  return '<div class="card coach-sop"><div class="coach-sop-head"><div><h3>线下辅导 3 大核心里程碑 <span class="hint">精简为到店前准备 / 现场实操 / 复盘跟踪；细项收为可选清单不强迫打卡</span></h3>'
    +'<div class="hint" style="margin-top:4px">到店日 <b>'+esc(x.visitDate||today)+'</b> · 时间轴 '+esc(first)+' ~ '+esc(last)+'</div></div>'
    +'<button class="btn sm" data-act="coachVisitEdit" data-id="'+x.id+'">改到店日期</button></div>'
    +'<div class="coach-sop-timeline">'+days.map(d=>{const hit=done.filter(r=>r.stage===d.stage);const late=hit.length&&hit[hit.length-1].t&&hit[hit.length-1].t>d.date;const ongoing=d.stage==='远程陪跑';const future=!!d.date&&d.date>today&&!hit.length&&!ongoing;return '<div class="coach-sop-node'+(hit.length?' on':'')+(future?' future':'')+'">'
@@ -450,7 +451,8 @@ function coachSopHtml(x){
      +'<div class="coach-sop-line"><i></i></div>'
      +'<div class="coach-sop-body"><b>'+esc(d.stage)+'</b>'+(hit.length?'<span class="tag ok">已记录 '+hit.length+' 次</span>'+(late?'<span class="tag warn">补录</span>':'')+'<div class="hint">最近 '+esc(hit[hit.length-1].t)+'</div>':future?'<span class="hint">未到日期</span>':ongoing?'<span class="hint">持续中，可随时记录</span>':'<span class="hint">未记录</span>')
      +(future?'':'<button class="btn sm" data-act="coachSopLog" data-id="'+x.id+'" data-v="'+esc(d.stage)+'">'+(hit.length?'再记一次':'记录')+'</button>')+'</div></div>'}).join('')+'</div>'
-   +'<div style="margin-top:10px"><input id="'+noteId+'" placeholder="这次发生了什么（选填，如：Day1 完成关键岗位沟通，店长认可 3 条问题）" style="width:100%"></div></div>';
+   +'<details style="margin-top:8px"><summary class="hint" style="cursor:pointer">展开可选自查清单（不强制打卡）</summary><div class="hint" style="margin-top:4px;line-height:1.8">'+COACH_SOP_CHECKLIST.map(s=>'· '+esc(s)).join('<br>')+'</div></details>'
+   +'<div style="margin-top:10px"><input id="'+noteId+'" placeholder="这次发生了什么（选填，如：现场完成 3 位顾问实操点检）" style="width:100%"></div></div>';
 }
 A.coachVisitEdit=el=>{const x=coachPlanOf(S.tickets.find(t=>t.id===el.dataset.id));if(!x)return;openDlg('修改实际到店日期','<div class="hint" style="margin-bottom:10px">改到店日期后，SOP 节点会按新日期重新推算；已记录的内容保留，日期按新时间轴显示。</div><div class="f"><label><b>*</b>实际到店日期</label><div class="in"><input type="date" id="cv_date" value="'+esc(x.visitDate||today)+'"></div></div>','<button class="btn" data-act="close">取消</button><button class="btn pri" data-act="coachVisitSave" data-id="'+x.id+'">保存</button>')};
 A.coachVisitSave=el=>{const x=coachPlanOf(S.tickets.find(t=>t.id===el.dataset.id));if(!x)return;const v=(($('#cv_date')||{}).value||'').trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return toast('请选择到店日期','err');x.visitDate=v;coachSave(x,null,'修改实际到店日期',v);closeDlg();toast('已按 '+v+' 重新推算 SOP 节点','ok');A.ticket({dataset:{id:x.id}})};

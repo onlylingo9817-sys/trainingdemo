@@ -7,7 +7,7 @@ try{
 /* 1. 规则触发:命中的内容,审核人点通过会转评审,不会直接定稿 */
 A.reset();A.roleSwitch({value:'hq'});closeDlg();gateOn();
 const c=content('N17');
-CK('政策口径类内容命中规则',rvTriggers(c).includes('政策口径类内容'),JSON.stringify(rvTriggers(c)));
+CK('政策口径类内容命中规则',rvTriggers(c).includes('政策权益红线'),JSON.stringify(rvTriggers(c)));
 CK('存量已定稿内容不被「首次使用」拦截',!S.contents.filter(x=>x.st==='已定稿').some(x=>rvTriggers(x).includes('首次使用的新话术')));
 A.cSubmit({dataset:{id:'N17'}});A.cReview({dataset:{id:'N17'}});
 CK('审核弹窗提示命中规则并改按钮文案',/命中评审规则/.test(dlg())&&/命中规则,发起评审灰度/.test(dlg()));

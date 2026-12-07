@@ -9,7 +9,9 @@ _st(()=>{try{L('gen state='+C.gen+' title='+C.title+' S?'+(C.spin.S.length>0)+' 
  A.cPreview();L('preview 情境='+/情境/.test(document.body.innerText));closeDlg();
  C.cover='x.png';const q=qcheck(cAsObj());L('qc hard='+q.hard.join('|')+' soft='+q.soft.length);
  A.cSave({dataset:{s:'1'}});const n=S.contents[0];L('submitted '+n.id+' st='+n.st+' adopt='+aiAdopt(n)+' car='+n.car+' bodySpin='+!!n.body.spin);
- // review pass + rn
+ // review pass + rn (GLC 命中竞品对比红线后先关闭红线门禁以继续验证 SPIN 快照)
+ L('glc redline='+rvTriggers(n).includes('竞品对比红线'));
+ rvCfg().redlineGate=false;
  A.cReview({dataset:{id:n.id}});A.cPass({dataset:{id:n.id}});L('pass st='+n.st+' ver snap spin='+!!n.vers[0].snap.body.spin);
  A.cPub({dataset:{id:n.id}});A.cPubOk({dataset:{id:n.id}});L('pub='+pubOf(n));
  A.cView({dataset:{id:n.id,tab:'版本'}});render();L('version tab ok '+$('#main').innerText.length);

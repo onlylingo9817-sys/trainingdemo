@@ -7,14 +7,14 @@ A.coachNewManual();['cm_store','cm_goal','cm_trig','cm_visit'].forEach(id=>{cons
 A.coachNewManualSave();const x=S.tickets.find(t=>t.store==='测试门店');
 CK('辅导项目记录实际到店日期',!!x&&x.visitDate==='2026-11-20',x&&x.visitDate);
 const dates=coachSopDates(x);
-CK('SOP 节点按到店日推算',dates.find(d=>d.stage==='入店前两周').date==='2026-11-06'&&dates.find(d=>d.stage==='入店当天 Day1').date==='2026-11-20'&&dates.find(d=>d.stage==='30天总结').date==='2026-12-20',dates.map(d=>d.stage+'='+d.date).join(','));
+CK('SOP 精简为 3 大核心里程碑按到店日推算',dates.length===3&&dates.find(d=>d.stage==='到店前准备').date==='2026-11-17'&&dates.find(d=>d.stage==='现场实操').date==='2026-11-20'&&dates.find(d=>d.stage==='复盘跟踪').date==='2026-11-27',dates.map(d=>d.stage+'='+d.date).join(','));
 A.ticket({dataset:{id:x.id}});A.coachTab({dataset:{id:x.id,v:'计划'}});
-CK('SOP 首屏显示到店日与时间轴',/到店日/.test(document.querySelector('#dlg').innerText)&&/2026-11-20/.test(document.querySelector('#dlg').innerText)&&/时间轴/.test(document.querySelector('#dlg').innerText));
+CK('SOP 首屏显示到店日、时间轴与可选自查清单',/到店日/.test(document.querySelector('#dlg').innerText)&&/2026-11-20/.test(document.querySelector('#dlg').innerText)&&/时间轴/.test(document.querySelector('#dlg').innerText)&&/可选自查清单/.test(document.querySelector('#dlg').innerText));
 CK('SOP 提供改到店日期入口',!!document.querySelector('#dlg [data-act=coachVisitEdit]'));
 CK('未来节点不出现记录按钮',(()=>{const nodes=[...document.querySelectorAll('#dlg .coach-sop-node.future')];return nodes.length>0&&nodes.every(n=>!n.querySelector('[data-act=coachSopLog]'))})());
 /* 改到店日期后推算变化 */
 A.coachVisitEdit({dataset:{id:x.id}});document.getElementById('cv_date').value='2026-11-25';A.coachVisitSave({dataset:{id:x.id}});
-CK('改到店日期后节点重新推算',coachSopDates(x).find(d=>d.stage==='入店当天 Day1').date==='2026-11-25');
+CK('改到店日期后节点重新推算',coachSopDates(x).find(d=>d.stage==='现场实操').date==='2026-11-25');
 
 /* 2. v1.2 总览：四指标 + 两张热力图 */
 UI.page='catalog';UI.tab.catalog='总览';render();

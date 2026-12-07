@@ -33,14 +33,14 @@ const legend=[...document.querySelectorAll('.kgx-legend .kgx-lg[data-g]')].map(x
 CK('图例是 8 个领域',legend.join('/')===order.join('/'),legend.join('/'));
 CK('图谱不再用旧能力维度图例',!/探需|试乘试驾|带人辅导/.test(document.querySelector('.kgx-legend').innerText));
 const E=kgEdgePairs(act);
-CK('先学关系去重：41 条，与旧口径一致',E.length===41&&kgxData().edges.filter(e=>e.type==='pre').length===41);
+CK('安全硬前置关系去重：8 条（≤10 条，砍掉全量占位链）',E.length===P27_HARD_PREREQS.length&&kgxData().edges.filter(e=>e.type==='pre').length===P27_HARD_PREREQS.length,E.length);
 CK('相关关系不再重复先学关系',E.every(e=>e[2]==='pre'||!E.some(x=>x[2]==='pre'&&[x[0],x[1]].sort().join()===[e[0],e[1]].sort().join())));
 const st=[...document.querySelectorAll('.kgx-kpi b')].map(x=>+x[Object.keys(x).length?'textContent':'textContent']);
-CK('统计条：49 点、先学 41',st[0]===49&&st[1]===41,st.join());
+CK('统计条：49 点、安全硬前置 8',st[0]===49&&st[1]===P27_HARD_PREREQS.length,st.join());
 CK('同组节点同色、不同组不同色',new Set(S.kps.filter(k=>k.group==='基础').map(kgColorOf)).size===1&&kgColorOf(kp('XM-B01'))!==kgColorOf(kp('XM-P01')));
-A.kgPick({dataset:{id:'XM-P06'}});
+A.kgPick({dataset:{id:'XM-P09'}});
 const cols=[...document.querySelectorAll('.kg-col')].map(c=>c.querySelectorAll('.kg-card').length);
-CK('单点关系：先学 1、当前 1、后续 1、相关 0',cols.join()==='1,1,1,0',cols.join());
+CK('单点关系(XM-P09)：安全硬前置 1、当前 1、后续 0、相关 0',cols.join()==='1,1,0,0',cols.join());
 CK('卡片显示领域而不是能力项',/产品共性 · 薄弱/.test(tx())&&!/产品知识（卖点分类）/.test(tx()));
 const sel=document.querySelector('[data-wc=kgDim]');
 CK('单点视图筛选是领域',/领域/.test(document.querySelector('.kg-toolbar').innerText)&&[...sel.options].map(o=>o.textContent).join('/')==='全部/'+order.join('/'));

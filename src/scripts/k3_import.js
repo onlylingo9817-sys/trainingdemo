@@ -207,7 +207,7 @@ function pgImport(){
   const st=ciState();const mine=S.cimps.filter(b=>UI.role.type==='hq'||b.cK===UI.role.k);
   return srcBar('<b>已有线下资料怎么进内容管理</b>:选文件 → 系统解析(Excel / CSV 逐行校验;PPT / Word / PDF 由 AI 提取文本并建议类型、标题、关键词、主题,长文可拆成多条;视频 / 音频 / 图片登记为素材)→ <b>你逐条确认、修改</b> → 进入「草稿」(也可勾选「我已核对,直接定稿」)。导入内容会标「线下资料导入」,保留原文件名和来源部门。')
    +'<div class="grid g2" style="grid-template-columns:3fr 2fr;align-items:start"><div class="card"><h3>① 选择资料</h3>'
-   +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><label class="btn" style="cursor:pointer">选择文件(可多选)<input type="file" multiple style="display:none" data-wc="ciFile" accept=".csv,.txt,.html,.htm,.xlsx,.xls,.pptx,.ppt,.docx,.doc,.pdf,.mp4,.mov,.mp3,.m4a,.wav,.png,.jpg,.jpeg"></label><button class="btn" data-act="ciSample">载入示例资料(演示)</button><button class="btn sm" data-act="ciDl">下载 CSV 模板</button></div>'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><label class="btn" style="cursor:pointer">选择文件(可多选)<input type="file" multiple style="display:none" data-wc="ciFile" accept=".csv,.txt,.html,.htm,.zip,.xlsx,.xls,.pptx,.ppt,.docx,.doc,.pdf,.mp4,.mov,.mp3,.m4a,.wav,.png,.jpg,.jpeg"></label><button class="btn" data-act="ciSample">载入示例资料(演示)</button><button class="btn sm" data-act="ciDl">下载 CSV 模板</button></div>'
    +'<div class="fld" style="margin-bottom:10px"><label>或直接粘贴 CSV 内容</label><textarea class="w" id="cit" data-wc="ciText" placeholder="按模板列粘贴,首行为表头" style="min-height:70px;font-family:ui-monospace,monospace;font-size:12px;max-width:none">'+esc(st.text)+'</textarea></div>'
    +'<div class="fld" style="margin-bottom:10px"><label>飞书文档链接(可选)</label><div style="display:flex;gap:8px"><input type="text" data-wc="ciLink" value="'+esc(st.link)+'" placeholder="https://xxx.feishu.cn/docx/…" style="flex:1"><button class="btn sm" data-act="ciLinkAdd">添加</button></div><div class="fh">能抓取到正文的按文本解析；抓不到的降级为「外部链接」素材。课程类链接会先生成课程骨架 + 候选知识点，确认后才入库。</div></div>'
    +ciHtmlFileRows(st)+ciCourseEditorHtml()
@@ -224,6 +224,13 @@ A.ciFile=el=>{const st=ciState();const picked=[...el.files];
       if(f.size>HTML_COURSE_MAX)return toast(f.name+' 超过 '+(HTML_COURSE_MAX/1048576)+' MB，HTML 课程暂不支持','err');
       const r=new FileReader();r.onload=()=>{const html=String(r.result||'');const info=htmlCourseInfo(html,f.name);st.files.push({name:f.name,size:sz,html,htmlPlain:info.plain,scripts:info.scriptTags,inlineHandlers:info.inlineHandlers,externalAssets:info.externalAssets});render();toast('已读取 '+f.name+'：交互进沙箱，纯正文 '+info.plain.length+' 字','ok')};r.readAsText(f,'utf-8');return;
     }
+    if(ext==='zip'){
+      if(typeof H5_BUNDLE_MAX!=='undefined'&&f.size>H5_BUNDLE_MAX)return toast(f.name+' 超过 '+(H5_BUNDLE_MAX/1048576)+' MB，H5 资源包暂不支持','err');
+      const binfo=typeof htmlCourseBundleInfo==='function'?htmlCourseBundleInfo(f.name,f.size):{name:f.name,title:f.name,size:sz,plain:'H5 互动课件包'};
+      const demoHtml='<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(binfo.title)+'</title></head><body><h1>'+esc(binfo.title)+'</h1><p>'+esc(binfo.plain)+'</p></body></html>';
+      st.files.push({name:f.name,size:sz,html:demoHtml,htmlPlain:binfo.plain,bundle:binfo,scripts:0,inlineHandlers:0,externalAssets:0});
+      render();toast('已识别 H5 互动课件包 '+f.name+'（'+binfo.scanStatus+'）','ok');return;
+    }
     if(['csv','txt'].includes(ext)){const r=new FileReader();r.onload=()=>{st.files.push({name:f.name,size:sz,text:String(r.result)});render()};r.readAsText(f)}else st.files.push({name:f.name,size:sz})});
   if(!picked.some(f=>/\.(csv|txt|html?)$/i.test(f.name))){render();toast('已添加 '+picked.length+' 个文件','ok')}};
 A.ciHtmlView=el=>{const f=ciState().files[+el.dataset.i];if(!f||f.html==null)return toast('找不到 HTML 文件','err');const info=htmlCourseInfo(f.html,f.name);htmlCoursePreviewDialog(info.title+' · 沙箱预览',f.html,'原文件仅作为 HTML课程 素材保存；预览保留页内交互，但无法读取后台、不能联网。知识库另存纯正文 '+info.plain.length+' 字。')};
@@ -237,6 +244,11 @@ A.ciRun=()=>{const st=ciState();const files=st.files.slice();if((st.text||'').tr
   const items=[],bad=[];
   files.forEach(f=>{
     if(f.html!=null){
+      if(f.bundle){
+        const b=f.bundle;const plain=htmlCourseText(f.htmlPlain||b.plain);
+        items.push({k:ciUid(),file:f.name,dept:st.dept,kind:'课程',title:b.title,subject:'通用',scene:'不限',ability:ciCourseAbility(plain),aud:'全员',vis:UI.role.type==='region'?'仅'+UI.role.region+'区域':'全国',expire:'',source:f.name,kw:ciCourseKeywords(plain),secureNote:b.scanStatus,assetNote:'',assets:[{name:f.name,kind:HTML_COURSE_KIND,size:b.size,note:'H5 互动课件包(.zip) · '+b.sandboxOrigin},{name:'纯正文（入库副本）',kind:'文本',size:Math.ceil(plain.length/1024)+' KB',note:'服务端无头提取纯正文'}],html:f.html,htmlPlain:plain,payloadType:'h5_bundle',htmlInfo:Object.assign({},b,{scripts:0,inlineHandlers:0,externalAssets:0}),body:{mins:15,outline:plain,sections:[],course:true,sourceText:plain,htmlCourse:true},type:'HTML课程',ai:true});
+        return;
+      }
       const info=htmlCourseInfo(f.html,f.name);const plain=htmlCourseText(f.htmlPlain||info.plain);
       if(!plain){bad.push(f.name+':HTML 没有可抽取的正文');return}
       const htmlText=info.title+' '+plain;const subjectKey=S.cfg.tax.subject.includes(info.title)?info.title:'通用';

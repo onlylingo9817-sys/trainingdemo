@@ -66,33 +66,23 @@ const before=S.packs.length;A.misPackOne({dataset:{id:S.mis.find(m=>m.status!=='
 CK('指派学习包:按模板生成实例',S.packs.length===before+1&&S.packs[0].tpl==='PT2');
 const tps=S.topics.length;A.misTopic({dataset:{kp:'K18'}});CK('生成课题:进入课题池',S.topics.length===tps+1);
 UI.page='effect';UI.tab.effect='错题集';render();CK('错题集页渲染',/按知识点聚合/.test(tx())&&/复发率/.test(tx()));
-/* ============ 调优回路 ============ */
+/* ============ 调优降维：5 层诊断 → 行动包追踪 + 季度锁版（无权重热切换 / 无小样本 DID） ============ */
 A.reset();
-const r0=readAll();
 const dg=v23Diag();const hit=dg.filter(x=>x.ok==='bad').map(x=>x.no);
 CK('剧本起点:诊断命中第 ③ 层(测评过关但行为不升)',hit.includes('③'),'命中='+hit.join(','));
-UI.page='effect';UI.tab.effect='调优';UI.tab.tune='前后对比';render();
-CK('调整前「前后对比」是空态引导,不是造出来的数',/还没有可对比/.test(tx()));
-A.tnFix();CK('一键调整弹窗含影响预估',/影响预估/.test(document.querySelector('#dlg').innerText)&&/就绪度上升/.test(document.querySelector('#dlg').innerText));
+UI.page='effect';UI.tab.effect='调优';UI.tab.tune='行动追踪';render();
+CK('派发前「行动追踪」是空态引导',/还没有专项行动包/.test(tx()));
+A.tnFix();CK('派发专项行动包弹窗明确不热改考纲权重',/不热改系统权重/.test(document.querySelector('#dlg').innerText));
 const srcBefore=JSON.stringify(S.cfg.srcW);
-CK('弹窗只预估,不改配置',JSON.stringify(S.cfg.srcW)===srcBefore&&S.cfgV.length===1);
+CK('弹窗只确认，不改配置',JSON.stringify(S.cfg.srcW)===srcBefore&&S.cfgV.length===1);
 A.tnFixDo();
-CK('生成 v2 且状态=观察中',S.cfgV.length===2&&S.cfgV[1].status==='观察中');
-CK('v2 差异里包含来源权重与学习包',S.cfgV[1].diff.some(d=>/演练/.test(d[0]))&&S.cfgV[1].diff.some(d=>/学习包/.test(d[0])));
+CK('生成专项行动包且不热改来源权重',S.actPacks.length===1&&JSON.stringify(S.cfg.srcW)===srcBefore);
 CK('新增「顾虑解除专项」模板与实例',S.packTpl.some(t=>t.id==='PT4')&&S.packs.some(p=>p.tpl==='PT4'));
-CK('配置已改为新权重',S.cfg.srcW.drill===0.45&&S.cfg.srcW.behavior===0.05);
-const r2=readAll();CK('就绪度已按新口径重算',r2!==r0);
-UI.tab.tune='前后对比';render();
-const t=tx();CK('前后对比:展示生效前后 + 对照批 + 双重差分',/生效前/.test(t)&&/生效后/.test(t)&&/对照/.test(t)&&/双重差分/.test(t));
-CK('前后对比:声明只是相关、样本小',/只是.*相关/.test(t)||/相关/.test(t)&&/区间宽/.test(t));
-const a3=v23A3Rate('试点批',v23Wins().cur[0],v23Wins().cur[1]),a3b=v23A3Rate('试点批',v23Wins().prev[0],v23Wins().prev[1]);
-CK('生效后试点批「顾虑解除」行为出现率上升',a3>a3b,a3b+'% → '+a3+'%');
-A.tnRollback({dataset:{v:2}});
-CK('回滚:权重恢复为 v1',JSON.stringify(S.cfg.srcW)===srcBefore);
-CK('回滚:留痕(v2=已回滚,新增一条记录)',S.cfgV[1].status==='已回滚'&&S.cfgV.length===3&&/回滚/.test(S.cfgV[2].note));
-/* 回滚后重算 == 用 v1 口径在同一时间点重算(逐人) */
-const v1raw=S.cfgV[0].raw;const c1=Object.assign({},S.cfg,v1raw);
-const viaV1=JSON.stringify(S.lrn.map(l=>v23Readiness(l.mid,l.tier,c1).val));
-CK('回滚后就绪度 = 用 v1 口径重算(逐人一致)',readAll()===viaV1);
-['诊断','配置版本','前后对比'].forEach(tb=>{UI.tab.tune=tb;try{render();CK('回滚后「'+tb+'」可渲染',tx().length>100)}catch(e){CK('回滚后「'+tb+'」',false,e.message)}});
+UI.tab.tune='行动追踪';render();
+const t=tx();CK('行动追踪:展示过程指标改善且声明不作锁单因果归因',/过程指标/.test(t)&&/演练通关率/.test(t)&&/行为出现率/.test(t)&&/不作锁单因果归因/.test(t));
+UI.tab.tune='季度口径版本';render();
+const vLen=S.cfgV.length;
+A.p27LockQuarter();
+CK('季度口径版本可发布季度锁版且冻结版本记录',S.cfgV.length===vLen+1&&S.cfgV[S.cfgV.length-1].status==='季度锁版中');
+['诊断','行动追踪','季度口径版本'].forEach(tb=>{UI.tab.tune=tb;try{render();CK('「'+tb+'」可渲染',tx().length>80)}catch(e){CK('「'+tb+'」',false,e.message)}});
 }catch(e){L('ERR '+e.message+' @'+(e.stack||'').split('\n')[1])}

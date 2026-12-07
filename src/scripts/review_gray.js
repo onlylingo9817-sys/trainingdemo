@@ -7,7 +7,7 @@
    投票 v: pass 能用 / fix 要改 / deny 不行 */
 const RV_DIMS=['准确(口径、数字没错)','能说出口(销冠愿意这样讲)','风险(合规、禁说词、夸大)'];
 const RV_VOTE={pass:['能用','ok'],fix:['要改','warn'],deny:['不行','err']};
-const rvCfg=()=>{const c=S.cfg;if(!c.rvw)c.rvw={on:true,days:3,onTimeout:'提醒发起人',ruleMode:'suggest',rules:{policy:true,compete:true,champion:true,firstUse:true},defaultJury:null};if(!c.rvw.ruleMode)c.rvw.ruleMode='suggest';return c.rvw};
+const rvCfg=()=>{const c=S.cfg;if(!c.rvw)c.rvw={on:true,days:3,onTimeout:'提醒发起人',ruleMode:'suggest',redlineGate:true,rules:{policy:true,finance:true,adasSafety:true,compete:true,champion:false,firstUse:false},defaultJury:null};if(!c.rvw.ruleMode)c.rvw.ruleMode='suggest';if(c.rvw.redlineGate===undefined)c.rvw.redlineGate=true;return c.rvw};
 const rvList=()=>S.rvw||(S.rvw=[]);
 const rvSeq=r=>+String(r.id).replace(/\D/g,'');
 const rvOf=(kind,oid)=>rvList().filter(r=>r.kind===kind&&r.oid===oid).sort((a,b)=>rvSeq(b)-rvSeq(a))[0];
@@ -23,21 +23,28 @@ const rvHqPeople=()=>[{mid:'hq:liuxiang',name:'刘翔',role:'总部培训部',ch
 const rvCanManage=r=>{if(!UI||!UI.role||UI.role.type==='boss')return false;if(UI.role.type==='hq')return true;return String(r.by||'').includes(UI.role.name)};
 const rvPcMe=()=>UI&&UI.role&&UI.role.type==='hq'?'hq:liuxiang':null;
 
-/* ---- 触发规则:返回命中的原因数组,空数组=不强制 ---- */
+/* ---- 触发规则:2027 收敛为 4 类红线强制先审后发，其余走标准审核 + 事后异步抽检 ---- */
 function rvTriggers(c){
   const cfg=rvCfg();const out=[];if(!cfg.on||!c)return out;
   const txt=(c.title||'')+(c.subject||'')+(c.theme||'')+(c.kw||'');
-  if(cfg.rules.policy&&(/政策|补贴|口径|国补|以旧换新|税|金融/.test(txt)||c.sub==='政策类'))out.push('政策口径类内容');
-  if(cfg.rules.compete&&c.kind==='话术'&&/对比|竞品/.test(txt))out.push('竞品对比话术');
-  if(cfg.rules.champion&&c.src==='销冠挖掘')out.push('来源是销冠语料蒸馏');
-  /* 只管还在生产中的新话术(草稿 / 审核中且从没被引用);已定稿在用的存量内容不重新拦 */
+  if(cfg.rules.policy&&(/政策|补贴|口径|国补|以旧换新|税|置换/.test(txt)||c.sub==='政策类'))out.push('政策权益红线');
+  if(cfg.rules.finance&&(/金融|首付|月供|贴息|报价|价格|总拥有成本/.test(txt)))out.push('金融价格红线');
+  if(cfg.rules.adasSafety&&(/辅助驾驶|智驾|HAD|XLA|AEB|电池|安全|逃生/.test(txt)))out.push('辅助驾驶与安全边界红线');
+  if(cfg.rules.compete&&c.kind==='话术'&&/对比|竞品|GLC|问界|极氪|Model/.test(txt))out.push('竞品对比红线');
+  if(cfg.rules.champion&&c.src==='销冠挖掘')out.push('销冠语料蒸馏');
   if(cfg.rules.firstUse&&!c.orig&&['草稿','审核中'].includes(c.st)&&contentUse(c.id)===0&&c.kind==='话术')out.push('首次使用的新话术');
   return out;
 }
 const rvFp=c=>{try{return JSON.stringify([c.title,c.kw,c.body,c.vis,c.kps])}catch(e){return ''}};
 const rvPassedNow=c=>{const r=rvOf('content',c.id);return !!(r&&r.st==='已通过'&&r.ver===c.ver&&r.fp===rvFp(c))};
-/* 强制:规则命中且 ruleMode=gate 且还没评审通过 → 审核人通过时必须先评审;suggest 模式只在界面上建议,从不拦截 */
-function rvNeedsGate(c){return rvCfg().ruleMode==='gate'&&rvTriggers(c).length>0&&!rvPassedNow(c)}
+/* 强制:4类红线命中(且 redlineGate 开启)或 ruleMode=gate 且未评审通过 → 先审后发；其余不阻塞 */
+function rvNeedsGate(c){
+  const cfg=rvCfg();if(!cfg.on||!c||rvPassedNow(c))return false;
+  const tr=rvTriggers(c);if(!tr.length)return false;
+  if(cfg.ruleMode==='gate')return true;
+  if(cfg.redlineGate&&tr.some(x=>/红线/.test(x)))return true;
+  return false;
+}
 /* 建议:命中规则、还没评审通过、也没有进行中的评审 */
 function rvSuggest(c){return rvTriggers(c).length>0&&!rvPassedNow(c)&&!rvActive('content',c.id)}
 
@@ -306,9 +313,25 @@ A.rxGoRv=el=>{R.rvId=el.dataset.id;R.page='rv';renderRN()};
 A.rxRvList=()=>{R.rvId=null;R.page='rv';renderRN()};
 function rvRnHtml(){
   const r=R.rvId?rvList().find(x=>x.id===R.rvId):null;
-  if(!r){const L=rvMine();return rnav('评审',true)+'<div class="rx-wrap">'+(L.length?L.map(x=>'<div class="rx-card" data-act="rxGoRv" data-id="'+x.id+'" style="cursor:pointer"><div class="rx-card-h"><b>'+esc(x.title)+'</b><span class="hint">截止 '+x.due+'</span></div><div class="hint">'+esc(x.why)+' · '+(x.votes[ME.mid]?'你已投「'+RV_VOTE[x.votes[ME.mid].v][0]+'」':'待你评审')+'</div></div>').join(''):'<div class="rx-empty">暂无需要你评审的内容</div>')+'</div>'}
+  const fbList=(S.champFb||[]).filter(x=>x.mid===ME.mid);
+  const pts=fbList.length*15+rvList().filter(x=>x.votes&&x.votes[ME.mid]).length*20;
+  const badge=pts>=60?'金牌实战评审官':pts>=20?'认证销冠顾问':'新晋销冠';
+  const hdr='<div class="rx-card" style="background:linear-gradient(135deg,#fff7ed,#fff);border-color:#fed7aa"><div class="rx-card-h"><b>销冠轻反馈卡</b><span class="tag ok">'+badge+' · '+pts+' 积分</span></div><div class="hint">单条话术 10 秒快评：「一线好用」或「不接地气 + 一句语音/文字吐槽」，不再要求手机端审长文。</div></div>';
+  if(!r){
+    const L=rvMine();
+    const quickCards=(S.contents||[]).filter(c=>c.kind==='话术'&&isPub(c)).slice(0,3).map(c=>{
+      const done=fbList.find(x=>x.cid===c.id);
+      return '<div class="rx-card"><div class="rx-card-h"><b>'+esc(c.title)+'</b>'+(done?'<span class="tag ok">'+esc(done.verdict)+'</span>':'<span class="tag blue">待快评</span>')+'</div>'
+        +'<div class="hint" style="margin-bottom:8px">'+esc((c.body&&c.body.scene)||'展厅话术')+'</div>'
+        +(done?'<div class="hint">已反馈：'+esc(done.verdict)+(done.note?' · “'+esc(done.note)+'”':'')+'</div>'
+          :'<input id="cf_note_'+c.id+'" placeholder="不接地气原因 / 10 秒语音转写（选填）" style="width:100%;margin-bottom:6px;padding:6px 8px;border:1px solid #e5e6eb;border-radius:8px;box-sizing:border-box">'
+            +'<div style="display:flex;gap:8px"><button class="rb" data-act="p27ChampFb" data-id="'+c.id+'" data-v="一线好用">一线好用 (+15分)</button><button class="rb gh" data-act="p27ChampFb" data-id="'+c.id+'" data-v="不接地气">不接地气</button></div>')
+        +'</div>';
+    }).join('');
+    return rnav('销冠轻评审',true)+'<div class="rx-wrap">'+hdr+quickCards+(L.length?'<div class="rx-card"><div class="rx-card-h"><b>红线评审待投票</b><span class="tag warn">'+L.length+'</span></div>'+L.map(x=>'<div style="padding:6px 0;border-top:1px solid #f2f3f5;cursor:pointer" data-act="rxGoRv" data-id="'+x.id+'"><b>'+esc(x.title)+'</b><div class="hint">截止 '+x.due+' · '+esc(x.why)+' · '+(x.votes[ME.mid]?'已投「'+RV_VOTE[x.votes[ME.mid].v][0]+'」':'待你投票')+'</div></div>').join('')+'</div>':'')+'</div>';
+  }
   const o=r.kind==='content'?content(r.oid):null;const my=r.votes[ME.mid];
-  return rnav('评审',true)+'<div class="rx-wrap"><div class="rx-card"><div class="rx-card-h"><b>'+esc(r.title)+'</b><span class="hint">截止 '+r.due+'</span></div>'
+  return rnav('评审',true)+'<div class="rx-wrap">'+hdr+'<div class="rx-card"><div class="rx-card-h"><b>'+esc(r.title)+'</b><span class="hint">截止 '+r.due+'</span></div>'
    +'<div style="background:#fff;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.75;margin:8px 0">'+(o?rnBody(o.kind,o.body):esc(rvKpDesc(r.oid)||r.title))+'</div>'
    +'<div class="hint" style="margin-bottom:8px">请从这三点看:'+RV_DIMS.map(esc).join(' · ')+'</div>'
    +(r.st!=='评审中'?'<div class="hint">评审已'+r.st+'</div>':my?'<div class="hint">你已投「'+RV_VOTE[my.v][0]+'」'+(my.note?':'+esc(my.note):'')+'</div>'
@@ -316,6 +339,14 @@ function rvRnHtml(){
       +'<div style="display:flex;gap:8px;margin-top:8px"><button class="rb gh" data-act="rxRvVote" data-id="'+r.id+'" data-v="deny">不行</button><button class="rb gh" data-act="rxRvVote" data-id="'+r.id+'" data-v="fix">要改</button><button class="rb" data-act="rxRvVote" data-id="'+r.id+'" data-v="pass">能用</button></div>')
    +'</div></div>';
 }
+A.p27ChampFb=el=>{
+  const cid=el.dataset.id,v=el.dataset.v;
+  const note=((document.getElementById('cf_note_'+cid)||{}).value||'').trim();
+  if(v==='不接地气'&&!note)return toast('选「不接地气」请顺手说一句原因（模拟 10 秒语音备注）','err');
+  S.champFb=S.champFb||[];
+  S.champFb.unshift({id:'CFB_'+(S.champFb.length+1),cid,mid:ME.mid,name:ME.name,verdict:v,note,at:today});
+  toast('已记录销冠反馈「'+v+'」· 积分 +15','ok');renderRN();
+};
 A.rxRvVote=el=>{const r=rvList().find(x=>x.id===el.dataset.id);if(!r)return;
   const res=rvVote(r,ME.mid,el.dataset.v,($('#rvRnNote')||{}).value,ME.name+'(销冠)');
   if(res.err)return toast(res.err,'err');toast('已提交评审','ok');renderRN()};
@@ -336,10 +367,12 @@ function cfgReview(){
    +'</div>'
    +'<div class="card"><h3>2 · 哪些内容算「命中」 <label class="rvx-sw"><input type="checkbox" data-wc="rvCfgOn" '+(c.on?'checked':'')+'> 启用规则</label></h3>'
    +'<div class="hint" style="margin-bottom:8px">关闭后不再提示 / 拦截任何内容,但仍可手动发起评审。</div>'
-   +rule('policy','政策口径类','标题 / 主题 / 关键词含政策、补贴、口径、国补、以旧换新、税、金融,或培训类型为政策类')
-   +rule('compete','竞品对比话术','话术里涉及对比 / 竞品,说错容易引发投诉')
-   +rule('champion','销冠语料蒸馏来源','AI 从销冠会话里提炼的话术,先让销冠本人确认「像不像我们会说的」')
-   +rule('firstUse','首次使用的新话术','还没被任何项目引用的新话术(范围较大,默认关闭)')
+   +rule('policy','政策权益（红线 · 先审后发）','政策口径、国补、置换补贴与限时权益')
+   +rule('finance','金融价格（红线 · 先审后发）','首付、月供、贴息、报价与总拥有成本')
+   +rule('adasSafety','辅助驾驶与安全边界（红线 · 先审后发）','辅助驾驶能力边界、AEB、电池与应急安全')
+   +rule('compete','竞品对比（红线 · 先审后发）','同条件竞品参数与价格对比话术')
+   +rule('champion','销冠语料蒸馏来源（异步抽检）','AI 从销冠会话提炼的话术，默认异步确认')
+   +rule('firstUse','首次使用的新话术（可选）','还没被项目引用的新话术，默认关闭')
    +'</div>'
    +'<div class="card"><h3>3 · 默认评审团与期限</h3>'
    +'<div class="hint" style="margin-bottom:6px">总部成员在 PC 投票(刘翔默认「必须点」),销冠在零售通手机端投票;发起评审时可临时调整。</div>'
@@ -428,7 +461,7 @@ function cfgBiz(){
 A.bizClose=el=>{bizCfg().close.who=el.value;toast('已保存:结项权限','ok');render()};
 A.bizRework=el=>{bizCfg().close.rework=el.value;toast('已保存','ok');render()};
 A.bizCtrl=el=>{bizCfg().ctrl.mode=el.value;toast('已保存:对照批干预规则','ok');render()};
-A.bizRvMode=el=>{rvCfg().ruleMode=el.value;toast('已保存:评审规则命中后的处理方式','ok');render()};
+A.bizRvMode=el=>{const c=rvCfg();c.ruleMode=el.value;c.redlineGate=(el.value==='gate');toast('已保存:评审规则命中后的处理方式','ok');render()};
 
 /* 处理异步评审未通过的标记:改版(内容)/ 忽略 */
 A.rvAck=el=>{const k=el.dataset.k,id=el.dataset.id;const o=k==='content'?content(id):S.kps.find(x=>x.id===id);if(!o)return;

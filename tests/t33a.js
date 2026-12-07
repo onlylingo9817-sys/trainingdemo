@@ -3,8 +3,9 @@ const L=m=>out.push(String(m));const CK=(name,ok,detail)=>L((ok?'PASS ':'FAIL ')
 try{
 A.roleSwitch({value:'hq'});closeDlg();
 const act=S.kps.filter(k=>k.st==='启用');
-CK('知识点支持前置/相关关系',S.kps.some(k=>(k.pre||[]).length)&&S.kps.some(k=>(k.rel||[]).length));
-CK('孤岛知识点少于 5 个',act.filter(k=>!(k.pre||[]).length&&!(k.rel||[]).length).length<=5,act.filter(k=>!(k.pre||[]).length&&!(k.rel||[]).length).length+' 个');
+CK('知识点支持安全合规硬前置关系（≤10条，砍掉全量占位链）',S.kps.some(k=>(k.pre||[]).length)&&S.kps.some(k=>(k.rel||[]).length));
+const preN=S.kps.reduce((n,k)=>n+(k.pre||[]).length,0);
+CK('安全硬前置数量 ≤10 条',preN>0&&preN<=10,preN+' 条');
 CK('所有启用知识点都有业务线/岗位/分类',act.every(k=>k.line&&(k.roles||[]).length&&k.domain&&(k.ability||k.sellpoint)));
 UI.page='catalog';UI.tab.catalog='总览';render();
 const t=document.querySelector('#main').innerText;

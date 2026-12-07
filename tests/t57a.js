@@ -19,34 +19,37 @@ CK('总览展示独立治理提醒',/治理提醒/.test(tx())&&new RegExp(gov.le
 CK('占位讲解进治理，不算内容缺口',/仅占位/.test(tx())&&!content.some(k=>k.code==='XM-S06'));
 UI.tab.catalog='知识点库';UI.sel.kpf={lv:'未完备'};render();
 CK('知识点库“未完备”与内容缺口同口径',document.querySelectorAll('tr.kp-click').length>0&&[...document.querySelectorAll('tr.kp-click')].every(tr=>kpGapList(kp(tr.dataset.id)).length>0));
-/* 2. 纯行为+自评封顶 59 */
+/* 2. 双轨判定 + 证据置信度（取代旧版 59/69 一刀切封顶） */
 const l0=S.lrn.find(l=>l.train), kid='XM-S11', kk=kp(kid);
 const origEv=JSON.parse(JSON.stringify(S.ev));const origBeh=JSON.parse(JSON.stringify(S.beh[l0.mid]||{}));
 Object.keys(S.ev).forEach(s=>{S.ev[s][l0.mid]={}});
 S.ev.se[l0.mid]={[kid]:{score:100,n:5,ts:today}};
 S.ev.co[l0.mid]={[kid]:{score:100,n:3,ts:today}};
 S.beh[l0.mid]={[kid]:Array.from({length:4},()=>({rate:100,n:50}))};
-const pure=v23Mastery(l0.mid,kid);
-CK('纯行为+自评无强证据 → 封顶 59',pure===59,'实际 '+pure);
-CK('命中无强证据规则标签',kpMasteryGate(l0.mid,kk,pure,v23MasteryParts(l0.mid,kid),S.cfg).labels.some(x=>/无强证据/.test(x)));
-/* 3. 单强证据：卖点/技能/流程只有测评、缺演练 → 69 */
+const evPure=p27MasteryEval(l0.mid,kk);
+CK('纯行为+自评无锚题/演练 → 综合态=未开始、实战态=未验证、置信度=LOW',evPure.status5==='未开始'&&evPure.practiceState==='未验证'&&evPure.confidence==='LOW',evPure.status5+'/'+evPure.confidence);
+CK('保留理论分不误伤：缺强证据时提示待验证',evPure.practiceState==='未验证'&&evPure.theoryScore==null);
+/* 3. 仅有测评、缺演练/观察：不压成 69 分，标为「会背待验证」 */
 S.ev.se[l0.mid]={};S.ev.co[l0.mid]={};S.beh[l0.mid]={};
 S.ev.q[l0.mid]={[kid]:{score:100,n:3,ts:today}};
-CK('卖点/技能/流程仅有测评、无演练 → 封顶 69',v23Mastery(l0.mid,kid)===69,'实际 '+v23Mastery(l0.mid,kid));
-/* 4. 实操一票否决 */
+const evQuizOnly=p27MasteryEval(l0.mid,kk);
+CK('卖点/技能/流程仅有测评、无演练 → 不封顶 69，理论分=100、合成=80(仅来源收缩)、态=会背待验证',v23Mastery(l0.mid,kid)===80&&evQuizOnly.theoryScore===100&&evQuizOnly.status5==='会背待验证'&&evQuizOnly.confidence==='LOW','实际 '+v23Mastery(l0.mid,kid)+'/'+evQuizOnly.status5);
+/* 4. 实操观察联动双轨状态（不扣减理论分，影响实战胜任态） */
 S.ev.dr[l0.mid]={[kid]:{score:90,n:2,ts:today}};
-const before=v23Mastery(l0.mid,kid);
+const evWithDrill=p27MasteryEval(l0.mid,kk);
+CK('测评+演练但缺现场观察 → 置信度=MEDIUM、态=会背待验证',evWithDrill.confidence==='MEDIUM'&&evWithDrill.status5==='会背待验证');
 const pack=S.packs[0];pack.observe=pack.observe||[];
 pack.observe.push({dim:'x',grade:'未完成',by:'周丽',source:'主管现场观察',counted:true,at:today,kp:kid});
-const veto=v23Mastery(l0.mid,kid);
-CK('线上高分 + 现场未完成 → ≤ 59',veto<=59&&veto<before,before+' → '+veto);
+const evFailObs=p27MasteryEval(l0.mid,kk);
+CK('线上高分 + 现场未完成 → 实战态=待提升、综合态=实战待提升（不压低理论分）',evFailObs.status5==='实战待提升'&&evFailObs.practiceState==='待提升'&&evFailObs.theoryScore===100,evFailObs.status5);
 pack.observe.push({dim:'x',grade:'独立完成',by:'周丽',source:'主管现场观察',counted:true,at:today,kp:kid});
-CK('同一维度有更新的独立完成 → 解除否决',v23Mastery(l0.mid,kid)===before,'实际 '+v23Mastery(l0.mid,kid));
+const evOkObs=p27MasteryEval(l0.mid,kk);
+CK('同一维度有更新的独立完成 → 态=已胜任、置信度=HIGH',evOkObs.status5==='已胜任'&&evOkObs.confidence==='HIGH',evOkObs.status5+'/'+evOkObs.confidence);
 pack.observe.pop();
 pack.observe[pack.observe.length-1].grade='提示后完成';
-CK('现场提示后完成 → ≤ 75',v23Mastery(l0.mid,kid)<=75,'实际 '+v23Mastery(l0.mid,kid));
+CK('现场提示后完成 → 实战待提升',p27MasteryEval(l0.mid,kk).status5==='实战待提升');
 pack.observe[pack.observe.length-1].source='AI对话（不计入）';
-CK('AI 对话不计入、不触发否决',v23Mastery(l0.mid,kid)===before,'实际 '+v23Mastery(l0.mid,kid));
+CK('AI 对话不计入、不触发待提升',p27MasteryEval(l0.mid,kk).status5==='会背待验证');
 S.ev=origEv;S.beh[l0.mid]=origBeh;
 /* 5. 年款：只有补充材料时不算能讲 */
 const yctx={role:'零售顾问',car:'SU7 Pro',batch:'B3-后续',pri:'P0',year:'演示年款B'};

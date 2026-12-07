@@ -50,8 +50,19 @@ A.cchan=el=>{C.chan=el.checked?[...new Set(C.chan.concat(el.value))]:C.chan.filt
 A.ctag=el=>{const v=el.dataset.v;C.tags=C.tags.includes(v)?C.tags.filter(x=>x!==v):C.tags.concat(v);render()};
 A.ckind=el=>{if(C.kind===el.dataset.v)return;C.kind=el.dataset.v;if(C.kind==='话术')C.type='图文';if(C.gen==='done'&&!C.id&&C.aiItems.length){C.spin={S:'',P:'',I:'',N:''};C.intro='';C.aiItems=[];C.gen='idle'}render()};
 A.ctype=el=>{C.type=el.dataset.v;render()};
-A.cHtmlFile=el=>{const f=el.files&&el.files[0];if(!f)return;if(!/\.html?$/i.test(f.name))return toast('请上传 .html / .htm 文件','err');if(f.size>HTML_COURSE_MAX)return toast('HTML 课程暂支持 '+(HTML_COURSE_MAX/1048576)+' MB 以内','err');
-  const r=new FileReader();r.onload=()=>{const html=String(r.result||'');const info=htmlCourseInfo(html,f.name);C.html=html;C.htmlInfo={name:f.name,title:info.title,size:info.size,scripts:info.scriptTags,inlineHandlers:info.inlineHandlers,externalAssets:info.externalAssets,plain:info.plain};C.type='HTML课程';if(!C.title.trim())C.title=info.title;if(!C.intro.trim())C.intro=htmlCourseOutline(info.plain);C.assets=C.assets.filter(a=>a.kind!==HTML_COURSE_KIND&&a.kind!=='文本');C.assets.push({name:f.name,kind:HTML_COURSE_KIND,size:info.size,note:'原文件 · HTML互动课程'},{name:'纯正文（入库副本）',kind:'文本',size:Math.ceil(info.plain.length/1024)+' KB',note:'去脚本 / 去标签'});render();toast('已读取 '+f.name+'：原文件 + 纯正文 '+info.plain.length+' 字','ok')};r.readAsText(f,'utf-8')};
+A.cHtmlFile=el=>{const f=el.files&&el.files[0];if(!f)return;
+  if(/\.zip$/i.test(f.name)){
+    if(typeof H5_BUNDLE_MAX!=='undefined'&&f.size>H5_BUNDLE_MAX)return toast('H5 课件包支持 '+(H5_BUNDLE_MAX/1048576)+' MB 以内','err');
+    const binfo=typeof htmlCourseBundleInfo==='function'?htmlCourseBundleInfo(f.name,f.size):{title:f.name,size:f.size+' B',plain:'H5 课件包'};
+    const demoHtml='<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(binfo.title)+'</title></head><body><h1>'+esc(binfo.title)+'</h1><p>'+esc(binfo.plain)+'</p></body></html>';
+    C.html=demoHtml;C.payloadType='h5_bundle';C.htmlInfo=Object.assign({},binfo,{scriptTags:0,inlineHandlers:0,externalAssets:0});C.type='HTML课程';
+    if(!C.title.trim())C.title=binfo.title;if(!C.intro.trim())C.intro=binfo.plain;
+    C.assets=C.assets.filter(a=>a.kind!==HTML_COURSE_KIND&&a.kind!=='文本');
+    C.assets.push({name:f.name,kind:HTML_COURSE_KIND,size:binfo.size,note:'H5 资源包(.zip) · 独立沙箱域'},{name:'纯正文（入库副本）',kind:'文本',size:'1 KB',note:'服务端无头提取纯正文'});
+    render();return toast('已解析 H5 课件包 '+f.name+'：独立沙箱运行','ok');
+  }
+  if(!/\.html?$/i.test(f.name))return toast('请上传 .html / .htm / .zip 文件','err');if(f.size>HTML_COURSE_MAX)return toast('HTML 课程暂支持 '+(HTML_COURSE_MAX/1048576)+' MB 以内','err');
+  const r=new FileReader();r.onload=()=>{const html=String(r.result||'');const info=htmlCourseInfo(html,f.name);C.html=html;C.payloadType='html_single';C.htmlInfo={name:f.name,title:info.title,size:info.size,scripts:info.scriptTags,inlineHandlers:info.inlineHandlers,externalAssets:info.externalAssets,plain:info.plain,payloadType:'html_single'};C.type='HTML课程';if(!C.title.trim())C.title=info.title;if(!C.intro.trim())C.intro=htmlCourseOutline(info.plain);C.assets=C.assets.filter(a=>a.kind!==HTML_COURSE_KIND&&a.kind!=='文本');C.assets.push({name:f.name,kind:HTML_COURSE_KIND,size:info.size,note:'原文件 · HTML互动课程'},{name:'纯正文（入库副本）',kind:'文本',size:Math.ceil(info.plain.length/1024)+' KB',note:'去脚本 / 去标签'});render();toast('已读取 '+f.name+'：原文件 + 纯正文 '+info.plain.length+' 字','ok')};r.readAsText(f,'utf-8')};
 A.cHtmlClear=()=>{C.html='';C.htmlInfo=null;C.assets=C.assets.filter(a=>a.kind!==HTML_COURSE_KIND&&a.kind!=='文本');render();toast('已移除 HTML 原文件，纯正文仍保留在正文里','ok')};
 A.cHtmlPreviewCur=()=>{if(!C.html)return toast('还没有上传 HTML 文件','err');htmlCoursePreviewDialog((C.title||'HTML 课程')+' · 沙箱预览',C.html,'预览保留页内交互，但无法读取后台、不能联网；保存后可随时回到详情全屏查看。')};
 A.cCover=el=>{const f=el.files[0];if(!f)return;if(!/\.(jpg|jpeg|png)$/i.test(f.name))return toast('封面图格式需为 JPG / PNG(尺寸 324×220)','err');C.cover=f.name;render()};
@@ -124,7 +135,7 @@ function pgContentEdit(){
    +(C.type==='外部链接'?FR('链接地址','<input type="text" data-cf="link" value="'+esc(C.link)+'" placeholder="配置链接时请确认授权了文档应用知识服务中心-汽车学堂" style="width:100%;max-width:520px">',{req:1}):'')
    +(C.type==='视频'?FR('视频文件',upl('视频','上传视频'),{req:1,h:'请上传 mp4 / mov 格式视频;上传后需压缩完成才能被学习任务选择(沿用现有规则)'}):'')
    +(C.type==='PDF'?FR('PDF 文件',upl('PDF','上传 PDF'),{req:1,h:'请上传 PDF 文件,最大 100MB'}):'')
-   +(C.kind==='课程'?FR('HTML 互动课程',C.html?'<div class="htmlc-meta"><span class="htmlc-badge">HTML课程</span><span class="tag">'+esc((C.htmlInfo&&C.htmlInfo.size)||'')+'</span><span class="tag '+(C.htmlInfo&&C.htmlInfo.scriptTags?'warn':'ok')+'">脚本 '+((C.htmlInfo&&C.htmlInfo.scriptTags)||0)+' 段 · 沙箱内运行</span><span class="tag ok">纯正文 '+((C.htmlInfo&&C.htmlInfo.plain)||'').length+' 字</span></div><div class="htmlc-preview">'+htmlCourseFrame(C.html,{height:260,title:C.title||'HTML 课程'})+'</div><div style="margin-top:8px"><button class="btn sm" data-act="cHtmlPreviewCur">全屏预览</button> <button class="btn sm err" data-act="cHtmlClear">移除原文件</button></div>':'<label class="btn sm" style="cursor:pointer">上传 HTML 课程<input type="file" style="display:none" data-wc="cHtmlFile" accept=".html,.htm"></label> <span class="hint">原文件存为素材，正文自动抽成纯文本；预览保留页内交互，但无法读取后台、不能联网</span>',{h:'知识库保存两份：原 HTML 用于还原互动效果；纯正文用于检索、AI 建议和图文降级'})+'<div class="fld"><label>入库纯正文 <span class="tag ok">可检索</span></label><textarea class="w" data-cf="intro" style="min-height:150px;width:100%;max-width:none" placeholder="HTML 解析后自动填入；也可以手工修订，作为知识库检索与知识点建议的正文">'+esc(C.intro)+'</textarea><div class="fh">这一份不带标签、脚本和内联样式。原 HTML 不会被拆散写进知识库。</div></div>':'')
+   +(C.kind==='课程'?FR('HTML 互动课程',C.html?'<div class="htmlc-meta"><span class="htmlc-badge">'+(C.payloadType==='h5_bundle'?'H5课件包(.zip)':'HTML课程')+'</span><span class="tag">'+esc((C.htmlInfo&&C.htmlInfo.size)||'')+'</span><span class="tag '+(C.htmlInfo&&C.htmlInfo.scriptTags?'warn':'ok')+'">脚本 '+((C.htmlInfo&&C.htmlInfo.scriptTags)||0)+' 段 · 独立沙箱域</span><span class="tag ok">纯正文 '+((C.htmlInfo&&C.htmlInfo.plain)||'').length+' 字</span></div><div class="htmlc-preview">'+htmlCourseFrame(C.html,{height:260,title:C.title||'HTML 课程'})+'</div><div style="margin-top:8px"><button class="btn sm" data-act="cHtmlPreviewCur">全屏预览</button> <button class="btn sm err" data-act="cHtmlClear">移除原文件</button></div>':'<label class="btn sm" style="cursor:pointer">上传 HTML / H5 包<input type="file" style="display:none" data-wc="cHtmlFile" accept=".html,.htm,.zip"></label> <span class="hint">支持单 HTML（≤5 MB）或 H5 .zip 资源包（≤30 MB）；独立沙箱运行 + 自动抽取纯正文</span>',{h:'元数据与渲染载体解耦：原包存对象存储，纯正文入知识库用于检索与 AI 辅助'})+'<div class="fld"><label>入库纯正文 <span class="tag ok">可检索</span></label><textarea class="w" data-cf="intro" style="min-height:150px;width:100%;max-width:none" placeholder="HTML 解析后自动填入；也可以手工修订，作为知识库检索与知识点建议的正文">'+esc(C.intro)+'</textarea><div class="fh">这一份不带标签、脚本和内联样式。原 HTML 不会被拆散写进知识库。</div></div>':'')
    +FR('课程标题','<input type="text" data-cf="title" value="'+esc(C.title)+'" maxlength="50" placeholder="请输入课程标题,最多 50 个字符" style="width:100%;max-width:520px">',{req:1})
    +FR('可见范围','<div class="pill-row">'+CHANS.map(x=>'<label><input type="checkbox" data-wc="cchan" value="'+x+'" '+(C.chan.includes(x)?'checked':'')+'> '+x+'</label>').join('')+'</div><div class="fh">万能账号,汽车总部角色,合作商角色默认全部可见</div>',{req:1})
    +FR('课程专题','<div class="pill-row">'+TOPIC_TAGS.map(x=>'<span class="tag '+(C.tags.includes(x)?'pri':'')+'" style="cursor:pointer;padding:3px 10px" data-act="ctag" data-v="'+x+'">'+x+'</span>').join('')+'</div>')
@@ -161,8 +172,18 @@ A.cSave=el=>{const mode=el.dataset.s;UI.sel.cAiStale=false;
   const kpRole={};(C.kps||[]).forEach(kid=>{kpRole[kid]=(C.kpRole&&C.kpRole[kid])||(C.mainKp===kid?'主讲解':'补充材料')});
   Object.assign(c,{kps:(C.kps||[]).slice(),kpRole,mainKp:C.mainKp||(C.kps||[])[0]||'',title:C.title.trim(),kind:C.kind,type:C.type,lecturer:C.lecturer,cover:C.cover||'默认封面.png',coverSet:!!C.cover,chan:C.chan.slice(),vis:C.vis,tags:C.tags.slice(),link:C.link,script:C.kind==='话术'?1:0,src:C.srcTag?'销冠挖掘':'培训部编写',srcTag:C.srcTag,kw:C.kw||'',car:C.kind==='话术'?C.car:'通用车型',theme:C.kind==='话术'?C.theme:'',topic:C.tid||'',goal:C.goal,desc:C.desc,req:C.req,html:C.html||'',htmlInfo:C.htmlInfo?JSON.parse(JSON.stringify(C.htmlInfo)):null,body:JSON.parse(JSON.stringify(body)),sug,subject:k0?(k0.sellpoint||k0.name):C.subject,scene:k0?k0.stage:C.scene,ability:k0?(k0.ability||'产品知识'):C.ability,aud:C.aud,expire:C.expire||'',source:C.source||'',assets:JSON.parse(JSON.stringify(C.assets)),refs:JSON.parse(JSON.stringify(C.refs)),aiLines:C.aiItems.slice(),cat:C.cat,recommend:{on:C.recOn,until:C.recUntil},publishType:C.publishType,publishTime:C.publishTime,authority:C.authority,origin:c.origin&&!isNew&&c.origin!=='手工编写'?c.origin:(C.origin||'手工编写')});
   htmlCourseKeep(c,prev);
+  if(typeof p27SyncBindingFromContent==='function')p27SyncBindingFromContent(c);
   if(mode==='2'){chist(c,'审核人直接修改','审核人 '+meShort()+' 修改了内容后保存');C=null;toast('已保存修改。请回到详情页「审核」','ok');UI.cid=c.id;UI.ctab='内容';UI.page='cdetail';render();return}
-  c.st='草稿';c.pubSt=c.pubSt||'未上架';
+  /* 双轨版本：若原本是已定稿/生效中，编辑保存产生草稿修订版本，不让线上旧版下线 */
+  if(!isNew&&prev&&prev.st==='已定稿'){
+    c.draftVer=(prev.draftVer||prev.ver||1)+1;
+    c.ver=c.draftVer;
+    c.st='草稿';
+    c.pubSt=prev.pubSt||'未上架';
+    c.visibility=prev.visibility||(prev.pubSt==='已上架'?'RETAIL_LIVE':'PROJECT_ONLY');
+  }else{
+    c.st='草稿';c.pubSt=c.pubSt||'未上架';
+  }
   chist(c,isNew?(C.srcTag?'AI 生成并保存草稿':'新增并保存草稿'):'保存草稿',C.srcTag?'agent 初稿 + 人工修改'+(aiAdopt(c)!=null?',AI 初稿采纳率 '+aiAdopt(c)+'%':''):'手工编写');
   if(t){t.cids=t.cids||[];if(!t.cids.includes(c.id)){t.cids.push(c.id);thist(t,meShort(),'生成了内容','「'+c.title+'」('+c.kind+')')}if(['新发现','暂不做'].includes(t.flow))t.flow='已采纳'}
   if(mode==='1'){const q=qcheck(c);

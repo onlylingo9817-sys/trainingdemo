@@ -206,6 +206,7 @@ function cActions(c){
     if(['hq','region'].includes(UI.role.type))h+=B('做成学习任务','cToProject','pri');
     if(canEditC(c)&&pubOf(c)!=='已上架')h+=B(pubOf(c)==='待上架'?'改发布计划':'上架零售通','cPub');
     if(canEditC(c)&&pubOf(c)==='已上架')h+=B('更新上架','cPub');
+    if(canEditC(c))h+=B('变更发布(L0/L1/L2)','cPubChange');
     if(canEditC(c)&&pubOf(c)==='已上架')h+=B('下架','cUnpub','err');
   }
   if(canEditC(c)&&c.st!=='审核中')h+=B('编辑','cEdit');
@@ -313,13 +314,14 @@ A.puPt=el=>{const e=$('#pu_time');if(e)e.style.display=el.value==='定时发布'
 A.cPubOk=el=>{const c=content(el.dataset.id);const ch=[...document.querySelectorAll('.pu_ch:checked')].map(x=>x.value);if(!ch.length)return toast('请至少选择一个可见范围','err');
   const pt=$('#pu_pt').value;const ptime=pt==='定时发布'?$('#pu_ptime').value:'';if(pt==='定时发布'&&!ptime)return toast('请选择发布时间','err');
   Object.assign(c,{cat:$('#pu_cat').value,chan:ch,vis:$('#pu_vis').value,publishType:pt,publishTime:ptime,recommend:{on:$('#pu_rec').checked,until:$('#pu_recu').value},authority:$('#pu_auth').checked?1:0});
-  c.pubSt=pt==='定时发布'?'待上架':'已上架';if(c.pubSt==='已上架'){c.pubVer=c.ver;c.pubAt=today+' '+new Date().toTimeString().slice(0,5)}c.pubBack=null;
+  c.pubSt=pt==='定时发布'?'待上架':'已上架';if(c.pubSt==='已上架'){c.pubVer=c.ver;c.pubAt=today+' '+new Date().toTimeString().slice(0,5);c.visibility='RETAIL_LIVE'}else{c.visibility=c.visibility||'PROJECT_ONLY'}c.pubBack=null;
+  if(typeof p27SyncBindingFromContent==='function')p27SyncBindingFromContent(c);
   chist(c,pt==='定时发布'?'设置定时上架':'上架到零售通','分类「'+c.cat+'」· '+ch.join('、')+' · '+c.vis+(ptime?' · 计划 '+ptime:''));notify('内容「'+c.title+'」'+(pt==='定时发布'?'已设置定时上架:'+ptime:'已上架到零售通'));closeDlg();
   toast(pt==='定时发布'?'已设置定时上架:'+ptime:'已上架到零售通「'+c.cat+'」','ok');render()};
 A.cUnpub=el=>{const c=content(el.dataset.id);openDlg('下架','<div>内容「<b>'+esc(c.title)+'</b>」将从零售通「学习专区」下架。</div><div class="f" style="margin-top:10px"><label><b>*</b>原因</label><div class="in"><input type="text" id="ubk" style="min-width:360px" placeholder="如:口径已过期 / 反馈差"></div></div><div class="hint">下架只影响零售通展示:已引用它的学习项目继续用锁定版本;内容本身仍是「已定稿」,可以再上架。</div>','<button class="btn" data-act="close">取消</button><button class="btn err" data-act="cUnpubOk" data-id="'+c.id+'">确认下架</button>')};
-A.cUnpubOk=el=>{const c=content(el.dataset.id);const r=($('#ubk').value||'').trim();if(!r)return toast('请填写下架原因','err');c.pubSt='已下架';c.pubBack={reason:r,t:today,who:meShort()};chist(c,'从零售通下架',r);notify('内容「'+c.title+'」已从零售通下架');closeDlg();toast('已下架','ok');render()};
-A.cArchive=el=>{const c=content(el.dataset.id);if(isPub(c))return toast('已上架的内容请先下架,再归档','err');c.st='已归档';chist(c,'归档','不再参与选择,保留历史');toast('已归档','ok');render()};
-A.cRestore=el=>{const c=content(el.dataset.id);c.st='已定稿';chist(c,'恢复为已定稿','');toast('已恢复到已定稿','ok');render()};
+A.cUnpubOk=el=>{const c=content(el.dataset.id);const r=($('#ubk').value||'').trim();if(!r)return toast('请填写下架原因','err');c.pubSt='已下架';c.visibility='PROJECT_ONLY';c.pubBack={reason:r,t:today,who:meShort()};chist(c,'从零售通下架',r);if(typeof p27SyncBindingFromContent==='function')p27SyncBindingFromContent(c);notify('内容「'+c.title+'」已从零售通下架');closeDlg();toast('已下架','ok');render()};
+A.cArchive=el=>{const c=content(el.dataset.id);if(isPub(c))return toast('已上架的内容请先下架,再归档','err');c.st='已归档';c.visibility='ARCHIVED';if(typeof p27SyncBindingFromContent==='function')p27SyncBindingFromContent(c);chist(c,'归档','不再参与选择,保留历史');toast('已归档','ok');render()};
+A.cRestore=el=>{const c=content(el.dataset.id);c.st='已定稿';c.visibility=isPub(c)?'RETAIL_LIVE':'PROJECT_ONLY';if(typeof p27SyncBindingFromContent==='function')p27SyncBindingFromContent(c);chist(c,'恢复为已定稿','');toast('已恢复到已定稿','ok');render()};
 A.cRework=el=>{const c=content(el.dataset.id);c.st='草稿';c.ver++;chist(c,'回炉修改','版本 v'+c.ver+',改完重新提交审核');toast('已回到草稿(v'+c.ver+')','ok');A.cEdit(el)};
 A.cRevise=el=>{const c=content(el.dataset.id);c.st='草稿';c.ver++;chist(c,'改版 v'+c.ver,'改版期间,已引用的项目继续用锁定版本;零售通保持 v'+(c.pubVer||'-')+' 直到更新上架');toast('已创建新版本 v'+c.ver+'(草稿)。审核通过后,项目里提示「可更新」,零售通可「更新上架」','ok');A.cEdit(el)};
 A.cRenew=el=>{closeDlg();const c=content(el.dataset.id);openDlg('有效期','<div>内容「<b>'+esc(c.title)+'</b>」'+(c.expire?'当前有效期 '+c.expire:'未设置有效期')+'</div><div class="f" style="margin-top:10px"><label><b>*</b>新的有效期</label><div class="in"><input type="date" id="rn" value="'+addDays(c.expire&&c.expire>today?c.expire:today,90)+'"></div></div><div class="hint">到期前 '+S.cfg.expWarn+' 天会提醒;到期后只自动从零售通下架,不影响学习任务。</div>','<button class="btn" data-act="close">取消</button><button class="btn pri" data-act="cRenewOk" data-id="'+c.id+'">确定</button>')};

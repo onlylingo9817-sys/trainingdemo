@@ -4,14 +4,15 @@ const dlg=()=>document.querySelector('#dlg').innerHTML;
 const fresh=()=>{A.reset();A.roleSwitch({value:'hq'});closeDlg()};
 const startAsync=(id)=>{rvStartDlg('content',id,'async');A.rvStartOk({dataset:{k:'content',id}});return rvActive('content',id)};
 try{
-/* ===== 1. 建议模式(默认):命中规则只提示,不拦截 ===== */
+/* ===== 1. 建议模式(默认):4 类红线强制先审,普通新话术不默认拦截 ===== */
 fresh();
-CK('默认规则模式为「只建议」',rvCfg().ruleMode==='suggest');
-CK('「首次使用的新话术」默认开启',rvCfg().rules.firstUse===true);
+CK('默认规则模式为「只建议」+ 仅 4 类红线门禁',rvCfg().ruleMode==='suggest'&&rvCfg().redlineGate===true);
+CK('「首次使用的新话术」默认关闭（只保留 4 类红线默认开）',rvCfg().rules.firstUse===false&&rvCfg().rules.policy&&rvCfg().rules.finance&&rvCfg().rules.adasSafety&&rvCfg().rules.compete);
 A.cNew({dataset:{}});C.kind='话术';C.type='图文';C.title='建议模式新话术';C.items=['先问需求,再给方案'];C.kw='需求, 场景';C.cover='a.png';C.lecturer='王磊';C.chan=['汽车销售'];C.subject='探需';C.expire='';C.source='';C.cat='销售技巧';render();
 A.cSave({dataset:{s:'1'}});const nc=S.contents[0];
-CK('新话术命中「首次使用」规则',rvTriggers(nc).includes('首次使用的新话术'));
-CK('建议模式下 rvNeedsGate 为 false(不拦)',!rvNeedsGate(nc)&&rvSuggest(nc));
+rvCfg().rules.firstUse=true;
+CK('手动开启「首次使用」后新话术命中规则',rvTriggers(nc).includes('首次使用的新话术'));
+CK('建议模式下非红线 rvNeedsGate 为 false(不拦)',!rvNeedsGate(nc)&&rvSuggest(nc));
 A.cReview({dataset:{id:nc.id}});
 CK('审核弹窗给「建议评审」提示,且提供「通过并发起异步评审」',/建议评审/.test(dlg())&&/cPassAsync/.test(dlg()));
 A.cPass({dataset:{id:nc.id}});

@@ -8,13 +8,13 @@ UI.page='catalog';UI.tab.catalog='知识图谱';UI.sel.kgView='overview';render(
 const act=S.kps.filter(k=>k.st==='启用');const st=kgxState();
 CK('画布渲染 49 个节点和 8 个领域分区',document.querySelectorAll('.kgx-n').length===49&&document.querySelectorAll('.kgx-zone').length===8);
 const D=kgxData();
-CK('关系分两层：先学 41、同源来自旧目录拆分',D.edges.filter(e=>e.type==='pre').length===41&&D.edges.filter(e=>e.type==='src').length>=30);
+CK('关系分两层：安全硬前置 8、同源来自旧目录拆分',D.edges.filter(e=>e.type==='pre').length===P27_HARD_PREREQS.length&&D.edges.filter(e=>e.type==='src').length>=30);
 CK('同一对点只画一条线',new Set(D.edges.map(e=>[e.a,e.b].sort().join('~'))).size===D.edges.length&&document.querySelectorAll('.kgx-e').length===D.edges.length);
 CK('同源有跨领域关联',D.edges.some(e=>e.type==='src'&&kp(e.a).group!==kp(e.b).group));
 CK('节点都在画布内',[...document.querySelectorAll('.kgx-core')].every(c=>{const x=+c.getAttribute('cx'),y=+c.getAttribute('cy');return x>0&&x<KGX.W&&y>0&&y<KGX.H}));
 CK('外环颜色与知识点库缺口判定一致',act.every(k=>{const r=document.querySelector('.kgx-n[data-id="'+k.id+'"] .kgx-ring');const s=kpRowStatus(k);const want=s.missTeach?'#e5484d':s.gap?'#e8830c':'#12a36b';return r&&r.getAttribute('stroke')===want}));
 CK('P0 点有虚线外圈',document.querySelectorAll('.kgx-p0').length===act.filter(k=>k.pri==='P0').length);
-CK('统计条：知识点 / 先学 / 同源 / 缺口',[...document.querySelectorAll('.kgx-kpi b')].map(x=>+x.textContent).join()===[49,41,D.edges.filter(e=>e.type==='src').length,act.filter(k=>kpRowStatus(k).gap).length].join());
+CK('统计条：知识点 / 安全硬前置 / 同源 / 缺口',[...document.querySelectorAll('.kgx-kpi b')].map(x=>+x.textContent).join()===[49,P27_HARD_PREREQS.length,D.edges.filter(e=>e.type==='src').length,act.filter(k=>kpRowStatus(k).gap).length].join());
 CK('图例 8 个领域且每个可点',document.querySelectorAll('.kgx-legend .kgx-lg[data-g]').length>=8);
 CK('节点可聚焦且有无障碍名称',[...document.querySelectorAll('.kgx-n')].every(n=>n.getAttribute('tabindex')==='0'&&/缺|齐备/.test(n.getAttribute('aria-label'))));
 /* 悬停 / 点击 */
@@ -45,7 +45,7 @@ A.kgxOnly({dataset:{g:'销售旅程'}});CK('再点一次取消',!st.only);
 A.kgxScope({dataset:{v:'p0'}});CK('只看 P0',document.querySelectorAll('.kgx-n:not(.dim)').length===act.filter(k=>k.pri==='P0').length);
 A.kgxScope({dataset:{v:'gap'}});CK('只看缺口，口径同知识点库',document.querySelectorAll('.kgx-n:not(.dim)').length===act.filter(k=>kpRowStatus(k).gap).length);
 A.kgxScope({dataset:{v:'all'}});
-A.kgxLayer({dataset:{k:'src'},checked:false});CK('关掉同源只剩先学',document.querySelectorAll('.kgx-e').length===41&&document.querySelectorAll('.kgx-e.src').length===0);
+A.kgxLayer({dataset:{k:'src'},checked:false});CK('关掉同源只剩安全硬前置',document.querySelectorAll('.kgx-e').length===P27_HARD_PREREQS.length&&document.querySelectorAll('.kgx-e.src').length===0);
 A.kgxLayer({dataset:{k:'src'},checked:true});
 A.kgQ({value:'充电'});CK('搜索命中高亮',document.querySelectorAll('.kgx-n.hit').length>=1);A.kgQ({value:'XM-S07'});CK('也能按编号搜',document.querySelectorAll('.kgx-n.hit').length===1);A.kgQ({value:''});
 /* 键盘 */

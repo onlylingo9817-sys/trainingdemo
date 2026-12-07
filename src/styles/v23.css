@@ -877,3 +877,15 @@ tr.kp-click{cursor:pointer}
 .c-tool-meta select{height:28px;border:1px solid var(--bd2);border-radius:7px;padding:0 8px;background:#fff;font-size:12px;min-width:0}
 .tw table.t.c-table th,.tw table.t.c-table td{padding:10px 10px}
 .tw table.t.c-table th:first-child,.tw table.t.c-table td:first-child{padding:10px 6px 10px 12px;text-align:center;overflow:visible;text-overflow:clip}
+
+/* 2027 整体规划 UI */
+.p27-bl-card,.p27-kp-card{border-color:#d0e2ff;background:linear-gradient(180deg,#f8fbff,#fff)}
+.p27-hero-search{margin:8px 12px;padding:12px;border-radius:14px;background:linear-gradient(135deg,#fff5ec,#fff);border:1px solid #ffd9bf}
+.p27-hs-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:13.5px}
+.p27-hs-title span{font-size:11px;color:#b54708}
+.p27-hs-box{display:flex;gap:6px;align-items:center}
+.p27-hs-box input{flex:1;padding:8px 10px;border:1px solid #f0b46a;border-radius:10px;font-size:13px;background:#fff}
+.p27-hs-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.p27-hs-tags span{font-size:11.5px;padding:3px 9px;border-radius:999px;background:#fff;border:1px solid #ffd9bf;color:#7a2e0e;cursor:pointer}
+.p27-hs-tags span.on{background:#ff6700;color:#fff;border-color:#ff6700}
+.p27-hs-res{margin-top:8px;padding-top:8px;border-top:1px dashed #ffd9bf}

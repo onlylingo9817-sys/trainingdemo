@@ -73,8 +73,10 @@ function pgRdy(){
   const sel=(k,label,opts,cur)=>'<div class="fi2"><label>'+label+'</label><select data-wc="rdySet" data-k="'+k+'"><option value="">全部</option>'+opts.map(o=>'<option '+(cur===o?'selected':'')+'>'+o+'</option>').join('')+'</select></div>';
   const zero=!tested.length;
   const rdySorted=tested.slice().sort((a,b)=>(b.rdy||0)-(a.rdy||0));const rdyPg=lstPage('rdyPage',rdySorted,20);const testPaged=rdyPg.rows;
-  return '<div class="ph"><h2>就绪度 <span class="hint" style="font-weight:400">按岗位画像加权算出的"这个人现在能不能上阵";证据来自测评 + 演练 + 实战行为 + 人工评价</span></h2><div>'+V23_SIM+'</div></div>'
-   +srcBar('就绪度 = Σ(画像项权重 × min(该项下知识点掌握度均值, 目标等级)) ÷ Σ权重。掌握度 = 各来源证据按<b>权重</b>合成,权重在「配置中心 → 评价口径」可调。岗位画像三档:零售顾问 / 零售主管 / 零售店长;判定走各档的<b>及格线 / 优秀线</b>(配置中心 → 岗位画像可改)。「销冠」是按月滚动评定的动态身份,不定线。')
+  const split=typeof p27ReadinessSplit==='function'?p27ReadinessSplit(rows.map(x=>x.l)):{theoryPassRate:0,competentRate:0,unverifiedN:0,obsGapN:0};
+  const auditRows=typeof p27StoreObsAudit==='function'?p27StoreObsAudit():[];
+  return '<div class="ph"><h2>就绪度 <span class="hint" style="font-weight:400">2027 双轨模型：知识掌握分 + 实战胜任态 + 证据置信度</span></h2><div>'+V23_SIM+'</div></div>'
+   +srcBar('已取消「缺实战证据即一刀切压成 59/69 分」的硬封顶。系统并排展示<b>理论达标率</b>与<b>综合胜任率</b>，把缺现场观察归因到门店带教执行缺口，不误伤学员。')
    +V23_CORR
    +v23DataNote()
    +(S.lrn.length?''
@@ -83,10 +85,10 @@ function pgRdy(){
      +'<select data-wc="rdySet" data-k="tier"><option value="">全部岗位</option>'+V23_TIER.map(t=>'<option '+(f.tier===t?'selected':'')+'>'+t+'</option>').join('')+'</select>'
      +'<span style="flex:1"></span><span class="hint">共 '+rows.length+' 人,有证据 '+tested.length+' 人'+(noEv?' · '+noEv+' 人无证据不计入':'')+'</span></div>'
    +'<div class="rd-hero">'
-     +'<div class="rd-stat"><div class="l">平均就绪度</div><div class="n" style="color:'+v23RdyColor(avg)+'">'+(avg==null?'—':avg)+'</div><div class="h">满分 100,判定看各岗位及格线</div><div class="rd-bar"><i style="width:'+(avg||0)+'%;background:'+v23RdyColor(avg)+'"></i></div></div>'
-     +'<div class="rd-stat"><div class="l">达标人数</div><div class="n">'+passN+'<small>/ '+tested.length+'</small></div><div class="h">目标达成率 ≥ 本岗位及格线;其中优秀 '+tested.filter(x=>x.good).length+' 人</div></div>'
-     +'<div class="rd-stat"><div class="l">就绪度 × 锁单相关</div><div class="n">'+(q.r==null?'—':q.r)+'</div><div class="h">Pearson r · 只说明相关,不是因果</div></div>'
-     +'<div class="rd-stat"><div class="l">画像命中知识点</div><div class="n">'+[...new Set(rows.flatMap(x=>x.items.flatMap(i=>i.kps.map(k=>k.id))))].length+'</div><div class="h">'+V23_TIER.length+' 档画像合计</div></div>'
+     +'<div class="rd-stat"><div class="l">理论达标率</div><div class="n" style="color:#12a36b">'+split.theoryPassRate+'%</div><div class="h">锚题过关比例（不含缺失观察扣分）</div><div class="rd-bar"><i style="width:'+split.theoryPassRate+'%;background:#12a36b"></i></div></div>'
+     +'<div class="rd-stat"><div class="l">综合胜任率</div><div class="n" style="color:'+v23RdyColor(split.competentRate)+'">'+split.competentRate+'%</div><div class="h">仅计「已胜任」（理论 + 实战双过关）</div><div class="rd-bar"><i style="width:'+split.competentRate+'%;background:'+v23RdyColor(split.competentRate)+'"></i></div></div>'
+     +'<div class="rd-stat"><div class="l">会背待验证</div><div class="n" style="color:#2b6fe0">'+split.unverifiedN+'<small> 人</small></div><div class="h">缺观察归因门店带教（'+split.obsGapN+' 人）</div></div>'
+     +'<div class="rd-stat"><div class="l">平均就绪度 / 达标</div><div class="n">'+(avg==null?'—':avg)+'<small> / '+passN+'人</small></div><div class="h">r='+(q.r==null?'—':q.r)+' · 只说明相关</div></div>'
    +'</div>'
    +(zero?cta('这个范围内还没有证据','换一个范围,或先到零售通做诊断 / 演练产生证据。','')
    :'<div class="rd-grid"><div class="card"><h3>学得好 · 卖得好 <span class="hint">点任意点看学员详情</span></h3>'
@@ -107,7 +109,9 @@ function pgRdy(){
       +'<td><b style="color:'+v23RdyColor(x.rdy)+'">'+(x.rdy==null?'—':x.rdy)+'</b></td><td>'+(x.ach==null?'—':x.ach+'%')+'</td>'
       +'<td style="white-space:normal;min-width:170px">'+(weak.length?weak.map(w=>'<span class="tag warn" style="margin:0 4px 4px 0">'+esc(w)+'</span>').join(''):'<span class="tag ok">无</span>')+'</td>'
       +'<td>'+(mo?'<b style="color:#c8323a">'+mo+'</b>':'<span class="hint">0</span>')+'</td><td>'+lk+' 台</td><td>'+v23JudgeTag(x.ach,x.l.tier)+'</td>'
-      +'<td><a class="link" data-act="v23Stu" data-mid="'+x.l.mid+'">详情</a></td></tr>'}).join('')+'</table></div>'+lstPager('rdyPage',rdyPg)+'</div>')
+      +'<td><a class="link" data-act="v23Stu" data-mid="'+x.l.mid+'">详情</a></td></tr>'}).join('')+'</table></div>'+lstPager('rdyPage',rdyPg)+'</div>'
+   +(auditRows.length?'<div class="card"><h3>门店实操口径异常巡检 <span class="hint">自动比对「现场实操独立完成率」与「AI 演练通关率」，防合谋刷分</span></h3><div class="tw"><table class="t"><tr><th>门店</th><th>区域</th><th>实操次数</th><th>实操独立完成率</th><th>AI 演练通关率</th><th>巡检状态</th></tr>'+auditRows.map(a=>'<tr><td><b>'+esc(a.store)+'</b></td><td>'+esc(a.region)+'</td><td>'+a.obsN+'</td><td>'+a.obsRate+'%</td><td>'+(a.drillRate==null?'—':a.drillRate+'%')+'</td><td>'+(a.anomaly?'<span class="tag err">口径异常 · 建议抽检</span>':'<span class="tag ok">正常</span>')+'</td></tr>').join('')+'</table></div></div>':'')
+   )
    :'')
 }
 A.rdySet=el=>{const f=UI.sel.rdy||(UI.sel.rdy={});if(el.value)f[el.dataset.k]=el.value;else delete f[el.dataset.k];if(el.dataset.k==='scope')delete f.store;render()};
@@ -137,6 +141,7 @@ function pgStudent(){
   const behKeys=S.kps.filter(k=>k.st==='启用'&&((S.beh[l.mid]||{})[k.id])).map(k=>({k,last:((S.beh[l.mid]||{})[k.id]||[]).slice(-4).reduce((a,x)=>a+x.rate,0)/4})).sort((a,b)=>a.last-b.last).slice(0,1);
   const mk=q=>packsOf(l.mid).length;
   const pks=packsOf(l.mid);
+  const dualRows=(typeof p27MasteryEval==='function'?S.kps.filter(k=>k.st==='启用'&&k.pri==='P0').slice(0,6).map(k=>({k,ev:p27MasteryEval(l.mid,k)})):[]);
   return crumb('<a data-act="go" data-p="effect" data-t="就绪度">就绪度</a> / '+esc(l.name))
    +'<div class="ph"><h2>'+esc(l.name)+' '+v23ChampTag(l.mid)+' <span class="hint" style="font-weight:400">'+esc(l.store)+' · '+l.tier+' · 入职 '+l.hire+' 天</span></h2><div>'+V23_SIM+'</div></div>'
    +'<div class="card"><div class="stu-hero"><div class="stu-av">'+esc(l.name.slice(0,1))+'</div>'
@@ -148,6 +153,7 @@ function pgStudent(){
     +'<div>未关闭错题<b style="color:'+(mo.filter(m=>m.status!=='closed').length?'#c8323a':'')+'">'+mo.filter(m=>m.status!=='closed').length+'</b></div>'
     +'<div>学习包<b style="font-size:13px">'+pks.length+' 个</b></div>'
     +'</div><div class="hint" style="margin-top:6px">判定按「'+l.tier+'」档:及格线 '+v23Goal(l.tier).pass+' · 优秀线 '+v23Goal(l.tier).good+'(目标达成率)'+(v23ChampOf(l.mid)?';当期销冠(' + v23ChampPeriod() + ' 期),按月滚动评定,可进可出':'')+'</div></div>'+v23JudgeTag(r.ach,l.tier)+'</div></div>'
+   +(dualRows.length?'<div class="card"><h3>双轨能力状态 <span class="hint">理论分（锚题）与实战胜任态（演练/现场观察）分开表达 + 证据置信度</span></h3><div class="tw"><table class="t"><tr><th>重点知识点</th><th>理论掌握分</th><th>实战胜任态</th><th>综合 5 态</th><th>置信度</th></tr>'+dualRows.map(d=>'<tr><td><a class="link" data-act="kpOpen" data-id="'+d.k.id+'">'+esc(d.k.name)+'</a></td><td>'+(d.ev.theoryScore==null?'—':d.ev.theoryScore)+'</td><td>'+esc(d.ev.practiceState)+'</td><td><span class="tag '+(d.ev.status5==='已胜任'?'ok':d.ev.status5==='会背待验证'?'blue':'warn')+'">'+esc(d.ev.status5)+'</span></td><td><span class="tag">'+esc(d.ev.confidence)+'</span></td></tr>').join('')+'</table></div></div>':'')
    +'<div class="rd-grid"><div class="card"><h3>画像雷达 <span class="hint">实线 = 当前,虚线 = 目标等级</span></h3>'
      +'<div class="rd-radar">'+v23Radar(radarItems)+'<div class="rd-legend">'+r.items.map(i=>'<div><i style="background:'+v23RdyColor(i.mean)+'"></i>'+esc(i.item.label)+' <span class="hint">'+i.item.weight+'% · '+(i.mean==null?'无证据':Math.round(i.mean))+'/'+i.item.target+'</span></div>').join('')+'</div></div></div>'
      +'<div class="card"><h3>业务结果(周度漏斗)</h3>'
@@ -318,16 +324,17 @@ function v23Diag(){
     lever:'延长观察、扩大对照、统一口径',go:['cfgEval','评价口径'],fix:small?'延长观察期':'null'});
   return rows;
 }
-/* ---------- 效果 · 调优(诊断树 + 配置版本 + 前后对比) ---------- */
+/* ---------- 效果 · 调优与行动追踪(5 层诊断树 → 专项行动包过程追踪 + 季度锁版口径) ---------- */
 function pgTune(){
   if(v23Empty()||!(S.cfgV&&S.cfgV.length))return '<div class="ph"><h2>调优</h2><div>'+V23_SIM+'</div></div>'+v23EmptyCta('可调优的数据');
-  const sub=UI.tab.tune||'诊断';
+  const rawSub=UI.tab.tune||'诊断';
+  const sub=rawSub==='前后对比'?'行动追踪':rawSub==='配置版本'?'季度口径版本':rawSub;
+  UI.tab.tune=sub;
   const dl=v23Diag();const hit=dl.filter(x=>x.ok==='bad');
-  const cv=S.cfgV.find(v=>v.status==='观察中');
-  const due=v23ObsDue(cv);
+  const aps=S.actPacks||[];
   let b='';
   if(sub==='诊断'){
-    b=srcBar('从近到远逐层排查:触达 → 内容 → 练习与实战脱节 → 画像 → 度量。每层给出<b>判定规则 + 当前读数(现算) + 建议动作</b>。命中「问题」的那一层会高亮,并可一键创建调整项(生成配置版本 / 学习包)。')
+    b=srcBar('保留 5 层诊断树：触达 → 内容 → 练习与实战脱节 → 画像 → 度量。<b>取消每周热切换权重与小样本 DID</b>：诊断发现「会背不会用」后直接派发专项业务行动包，并追踪过程指标改善。')
      +'<div class="card"><h3>诊断树 <span class="hint">'+(hit.length?'命中 '+hit.length+' 层,最可能是第 '+hit[0].no+' 层':'各层均正常')+'</span></h3>'
      +dl.map(x=>'<div class="tn-l '+(x.ok==='bad'?'hit':'')+'">'
        +'<div class="no">'+x.no+'</div>'
@@ -335,96 +342,66 @@ function pgTune(){
        +'<div class="rd">'+x.read.map(r=>'<div><span class="k">'+r[0]+'</span> <b>'+r[1]+'</b></div>').join('')+'</div>'
        +'<div><div class="tn-verdict '+x.ok+'">'+x.verdict+'</div>'
          +'<div class="hint" style="margin-top:6px;line-height:1.6">建议:'+x.lever+'</div>'
-         +(x.ok==='bad'&&(typeof canConfigure!=='function'||canConfigure())?'<button class="btn sm pri" style="margin-top:8px;width:100%" data-act="tnFix" data-no="'+x.no+'">一键创建调整项</button>':
+         +(x.ok==='bad'&&(typeof canConfigure!=='function'||canConfigure())?'<button class="btn sm pri" style="margin-top:8px;width:100%" data-act="tnFix" data-no="'+x.no+'">派发专项行动包</button>':
            x.fix&&x.fix!=='null'?'<button class="btn sm" style="margin-top:8px;width:100%" data-act="go" data-p="'+x.go[0]+'" '+((x.go[1]&&x.go[0]==='effect')?'data-t="'+x.go[1]+'"':(x.go[0]==='cfgEval'?'data-p="config" data-t="评价口径"':''))+'">'+esc(x.fix)+'</button>':'')
        +'</div></div>').join('')
      +'</div>'
-     +'<div class="card" style="border-color:var(--pri)"><h3>推荐的下一步</h3>'
-     +(hit.length?'<div class="hint" style="line-height:1.9">'+(typeof canConfigure==='function'&&!canConfigure()?'当前为只读：你可以查看诊断结果，调整项仅总部培训部可创建。<br>':'')+'当前命中:<b>第 '+hit.map(x=>x.no+' '+x.ttl).join(' / ')+'</b> 层。'
-     +'<br>剧本:新人训第10期 —— 试点批在「顾虑解除」上测评 + 演练都过关,但<b>实战行为出现率几乎没升</b>,和对照批差不多 → 问题不在"学没学",而在"练得不够、没在店里用起来"。'
-     +'<br>建议:① 提高演练比重;② 提高「演练」来源权重;③ 新增「顾虑解除专项」学习包(带演练与复测)。三项一起生成配置版本 v'+(Math.max(...S.cfgV.map(v=>v.ver))+1)+',进入观察期。</div>'
-     +'<div style="margin-top:10px">'+(typeof canConfigure!=='function'||canConfigure()?'<button class="btn pri" data-act="tnFix" data-no="③">一键创建调整项</button> ':'')+'<button class="btn" data-act="tnTab" data-v="配置版本">看看已有版本</button></div>'
-     :'<div class="hint" style="line-height:1.9">各层目前都没有命中「问题」。'+(cv?'配置版本 v'+cv.ver+' 正在观察期,可以去「前后对比」看效果。':'')+'</div>'
-      +'<div style="margin-top:10px">'+(cv?'<button class="btn pri" data-act="tnTab" data-v="前后对比">看前后对比</button> ':'')+'<button class="btn" data-act="tnTab" data-v="配置版本">看配置版本</button></div>')+'</div>';
+     +'<div class="card" style="border-color:var(--pri)"><h3>推荐业务动作</h3>'
+     +(hit.length?'<div class="hint" style="line-height:1.9">'+(typeof canConfigure==='function'&&!canConfigure()?'当前为只读：仅总部培训部可派发全区行动包。<br>':'')+'当前命中:<b>第 '+hit.map(x=>x.no+' '+x.ttl).join(' / ')+'</b> 层（测评过关但行为出现率滞后 = 会背不会用）。'
+     +'<br>2027 方案不改考纲权重，直接下发「顾虑解除专项演练行动包 + 入店带教点检」，并在「行动追踪」里追踪演练通关率与行为出现率变化。</div>'
+     +'<div style="margin-top:10px">'+(typeof canConfigure!=='function'||canConfigure()?'<button class="btn pri" data-act="tnFix" data-no="③">派发专项行动包</button> ':'')+'<button class="btn" data-act="tnTab" data-v="行动追踪">看行动追踪</button></div>'
+     :'<div class="hint" style="line-height:1.9">各层目前都没有命中「问题」。</div><div style="margin-top:10px"><button class="btn pri" data-act="tnTab" data-v="行动追踪">看行动追踪</button> <button class="btn" data-act="tnTab" data-v="季度口径版本">看季度口径版本</button></div>')+'</div>';
   }
-  if(sub==='配置版本'){
-    b=srcBar('每次改口径都会生成一个<b>配置版本</b>(含差异、影响预估、观察期)。可以查看差异、回滚到任一版本;观察期满会提醒「对比效果」。所有杠杆都存在配置里,不是写死的。')
-     +(due&&due.left<=0?'<div class="card" style="background:#fff7e0;border-color:#f3dc9b"><h3>观察期已到期</h3><div class="hint">配置版本 v'+cv.ver+' 已观察 '+(S.cfg.obsWeeks)+' 周,可以去「前后对比」看效果,再决定保留还是回滚。</div><div style="margin-top:8px"><button class="btn pri" data-act="tnTab" data-v="前后对比">去看前后对比</button></div></div>':'')
-     +'<div class="card"><h3>版本列表</h3>'
+  if(sub==='行动追踪'){
+    b=srcBar('追踪每个专项行动包执行前后，<b>目标知识点本身的过程指标（演练通关率 / 行为出现率 / 复测通过率）</b>；不再用小样本对照组强行证明锁单因果。')
+     +(aps.length?aps.map(a=>'<div class="card"><h3>'+esc(a.title)+' <span class="tag ok">'+esc(a.status)+'</span></h3>'
+        +'<div class="hint" style="margin-bottom:10px">触发层 '+esc(a.layer)+' · 创建 '+esc(a.created)+' · 操作人 '+esc(a.by)+' · '+esc(a.note)+'</div>'
+        +'<div class="tn-cmp" style="border-top:0"><div class="hd">过程指标</div><div class="hd">行动前</div><div class="hd">行动后</div><div class="hd">改善</div></div>'
+        +[['演练通关率',a.before.drillPassRate,a.after.drillPassRate,'%'],['行为出现率',a.before.behRate,a.after.behRate,'%'],['复测通过率',a.before.retestRate,a.after.retestRate,'%']].map(r=>{const d=+(r[2]-r[1]).toFixed(1);return '<div class="tn-cmp"><div>'+r[0]+'</div><div>'+r[1]+r[3]+'</div><div><b>'+r[2]+r[3]+'</b></div><div class="'+(d>=0?'up':'dn')+'">+'+d+r[3]+'</div></div>'}).join('')
+        +'</div>').join('')
+       :cta('还没有专项行动包','先在「诊断」页针对命中的薄弱层派发专项行动包。','<button class="btn pri" data-act="tnTab" data-v="诊断">去诊断</button>'));
+  }
+  if(sub==='季度口径版本'){
+    b=srcBar('评价口径按<b>季度 / 半年度锁版</b>治理，保持考纲稳定；配置中心可做离线试算模拟，确认后再正式发布季度锁版，不支持按周热切换或频繁回滚。')
+     +'<div class="card"><h3>季度锁版记录 <button class="btn sm pri" style="margin-left:8px" data-act="p27LockQuarter">发布季度锁版</button></h3>'
      +S.cfgV.slice().sort((a,b)=>b.ver-a.ver).map(v=>{
-       const cls=v.status==='观察中'?'on':v.status==='已生效'?'cur':'back';
+       const cls=v.status==='季度锁版中'||v.status==='已生效'?'cur':'back';
        return '<div class="tn-ver"><div class="tn-vb '+cls+'">v'+v.ver+'</div><div style="flex:1">'
-        +'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:13.5px">'+(v.ver===1?'起步口径':'调优')+'</b>'
-        +'<span class="tag '+(v.status==='观察中'?'warn':v.status==='已生效'?'ok':'')+'">'+v.status+'</span>'
+        +'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:13.5px">'+(v.quarter||'2027-Q1 口径')+'</b>'
+        +'<span class="tag '+(v.status==='季度锁版中'||v.status==='已生效'?'ok':'')+'">'+esc(v.status)+'</span>'
         +'<span class="hint">'+v.ts+' · '+esc(v.by)+'</span></div>'
         +'<div class="hint" style="margin-top:3px">'+esc(v.note)+'</div>'
-        +(v.diff.length?'<div class="tn-diff" style="margin-top:6px">'+v.diff.map(d=>'<div><code>'+esc(d[0])+'</code> '+esc(d[1])+' → <b>'+esc(d[2])+'</b></div>').join('')+'</div>':'<div class="hint" style="margin-top:6px">起步版本,无差异</div>')
-        +'<div style="margin-top:8px">'
-          +(v.status==='观察中'?'<button class="btn sm" data-act="tnCompare" data-v="'+v.ver+'">对比效果</button> <button class="btn sm err" data-act="tnRollback" data-v="'+v.ver+'">回滚到上一版</button>':'')
-          +'<button class="btn sm" data-act="tnSnap" data-v="'+v.ver+'">看口径快照</button>'
-          +(v.status!=='观察中'&&v.ver<Math.max(...S.cfgV.map(x=>x.ver))?' <button class="btn sm" data-act="tnRollbackTo" data-v="'+v.ver+'">回滚到此版本</button>':'')
-        +'</div></div></div>'}).join('')
+        +'<div style="margin-top:8px"><button class="btn sm" data-act="tnSnap" data-v="'+v.ver+'">看口径快照</button></div></div></div>'}).join('')
      +'</div>'
-     +'<div class="card"><h3>当前生效口径 <span class="hint">改动在「配置中心 → 评价口径」,保存即生成新版本</span></h3>'
-     +'<div class="grid g3">'+[['来源权重 测评',S.cfg.srcW.quiz],['来源权重 演练',S.cfg.srcW.drill],['来源权重 实战行为',S.cfg.srcW.behavior],['来源权重 人工评价',S.cfg.srcW.coach],['掌握度 最近 N 次',S.cfg.win],['复测间隔(天)',S.cfg.retestDays],['观察期(周)',S.cfg.obsWeeks],['过关线',S.cfg.pass],['弱点预警',S.cfg.weakN+' 人 / '+Math.round(S.cfg.weakR*100)+'%']].map(x=>'<div class="rd-stat" style="padding:10px 12px"><div class="l">'+x[0]+'</div><div class="n" style="font-size:17px">'+x[1]+'</div></div>').join('')+'</div></div>';
-  }
-  if(sub==='前后对比'){
-    b=pgCompare();
+     +'<div class="card"><h3>当前锁定口径 <span class="hint">季度内冻结；可在「配置中心 → 评价口径」做离线试算</span></h3>'
+     +'<div class="grid g3">'+[['来源权重 测评',S.cfg.srcW.quiz],['来源权重 演练',S.cfg.srcW.drill],['来源权重 实战行为',S.cfg.srcW.behavior],['来源权重 人工评价',S.cfg.srcW.coach],['掌握度 最近 N 次',S.cfg.win],['复测间隔(天)',S.cfg.retestDays],['过关线',S.cfg.pass],['弱点预警',S.cfg.weakN+' 人 / '+Math.round(S.cfg.weakR*100)+'%'],['治理周期','季度锁版']].map(x=>'<div class="rd-stat" style="padding:10px 12px"><div class="l">'+x[0]+'</div><div class="n" style="font-size:17px">'+x[1]+'</div></div>').join('')+'</div></div>';
   }
   if(sub==='结项'){
     b=pgCloseBlock();
   }
-  return '<div class="ph"><h2>调优与结项 <span class="hint" style="font-weight:400">先诊断 → 改口径 → 看对比；项目结束后在「结项」选结论</span></h2><div>'+V23_SIM+'</div></div>'
-   +tabsH('tune',['诊断','配置版本','前后对比','结项'])+b;
+  return '<div class="ph"><h2>调优与结项 <span class="hint" style="font-weight:400">5 层诊断 → 派发业务行动包 → 过程指标追踪（季度锁版口径）</span></h2><div>'+V23_SIM+'</div></div>'
+   +tabsH('tune',['诊断','行动追踪','季度口径版本','结项'])+b;
 }
 A.tnTab=el=>{UI.tab.tune=el.dataset.v;render();$('#main').scrollTop=0};
-/* 一键创建调整项:提高演练比重 + 行为权重下调 + 新增专项学习包 → 生成新配置版本(观察中) */
 A.tnFix=()=>{
-  if(typeof canConfigure==='function'&&!canConfigure())return toast('仅总部培训部可调整评价口径','err');
-  const last=Math.max(...S.cfgV.map(v=>v.ver));
-  const oldW=Object.assign({},S.cfg.srcW);
-  const newW={quiz:.40,drill:.45,behavior:.05,coach:.10,self:0};
-  /* 影响预估:用新权重重算全体就绪度,与现值比较 */
-  const before=S.lrn.map(l=>({mid:l.mid,name:l.name,v:(v23Readiness(l.mid,l.tier)||{}).val}));
-  const cfg2=Object.assign({},S.cfg,{srcW:newW});
-  const after=S.lrn.map(l=>{const r=v23Readiness(l.mid,l.tier,cfg2);return {mid:l.mid,name:l.name,v:r.val,ach:r.ach}});
-  let up=0,down=0,flip=0;
-  before.forEach((b,i)=>{const a=after[i];if(b.v!=null&&a.v!=null){if(a.v>b.v)up++;else if(a.v<b.v)down++;
-    const bt=(lrnOf(b.mid)||{}).tier,bp=v23Readiness(b.mid,bt).ach>=v23Goal(bt).pass,ap=a.ach!=null&&a.ach>=v23Goal(bt).pass;if(bp&&!ap)flip++}});
-  const body='<div class="hint" style="line-height:1.9">诊断命中「第 ③ 层 练习与实战脱节」。建议同时调整三处:<br>'
-   +'① <b>来源权重</b>:演练 .40 → .45、实战行为 .10 → .05，测评 .40、带教评价 .10、自评 0 保持冻结口径<br>'
-   +'② <b>学习包模板</b>:新增「顾虑解除专项」(学 → 演练 ×2 → 练题 → 复测)<br>'
-   +'③ <b>下发对象</b>:新人训试点批已参训的 '+v23NewL('试点批').filter(l=>l.train).length+' 人(画像「顾虑解除」项)</div>'
-   +'<div class="card" style="background:#fafbfc;margin:12px 0 0"><h3 style="font-size:14px">影响预估(用新权重重算全体,不是写死)</h3>'
-   +'<div class="grid g4"><div><div class="hint">就绪度上升</div><b style="font-size:18px">'+up+'</b> 人</div>'
-   +'<div><div class="hint">就绪度下降</div><b style="font-size:18px">'+down+'</b> 人</div>'
-   +'<div><div class="hint">由达标变未达标</div><b style="font-size:18px;color:'+(flip?'#c8323a':'')+'">'+flip+'</b> 人</div>'
-   +'<div><div class="hint">新增学习包</div><b style="font-size:18px">1</b> 个</div></div>'
-   +'<div class="hint" style="margin-top:8px">演练权重上调后,有演练证据的人就绪度会变;只有测评证据的人会相对下降。这就是"改完谁受影响"的预估。</div></div>';
-  openDlg('创建调整项 · 生成配置版本 v'+(last+1),body,
-   '<button class="btn" data-act="close">取消</button><button class="btn pri" data-act="tnFixDo">确认创建(进入观察期)</button>',true);
+  if(typeof canConfigure==='function'&&!canConfigure())return toast('仅总部培训部可派发专项行动包','err');
+  openDlg('派发专项行动包','<div class="hint" style="line-height:1.9">诊断命中「第 ③ 层 练习与实战脱节（会背不会用）」。<br>按 2027 方案，<b>不热改系统权重</b>，直接派发「顾虑解除专项演练行动包 + 现场点检」，并追踪目标知识点的过程指标改善。</div>',
+   '<button class="btn" data-act="close">取消</button><button class="btn pri" data-act="tnFixDo">确认派发行动包</button>',true);
 };
 A.tnFixDo=()=>{
-  if(typeof canConfigure==='function'&&!canConfigure())return toast('仅总部培训部可调整评价口径','err');
-  const last=Math.max(...S.cfgV.map(v=>v.ver));const nv=last+1;
-  const newW={quiz:.40,drill:.45,behavior:.05,coach:.10,self:0};
-  const oldW=Object.assign({},S.cfg.srcW);
-  S.cfg.srcW=newW;
-  S.cfgV.filter(v=>v.status==='观察中').forEach(v=>v.status='已生效');
-  S.cfgV.push({ver:nv,ts:today+' '+new Date().toTimeString().slice(0,5),by:UI.role.n.split(' · ')[0]+' '+UI.role.name,status:'观察中',
-    note:'诊断命中「练习与实战脱节」:提高演练比重 + 行为权重下调,并新增「顾虑解除专项」学习包',
-    diff:[['来源权重 演练',oldW.drill,newW.drill],['来源权重 实战行为',oldW.behavior,newW.behavior],['来源权重 测评',oldW.quiz,newW.quiz],['新增学习包模板','—','顾虑解除专项(PT4)']],
-    snap:cfgFlat(S.cfg),raw:JSON.parse(JSON.stringify(S.cfg)),effWeek:v23End()+1});
-  /* 新增学习包模板与实例 */
+  if(typeof canConfigure==='function'&&!canConfigure())return toast('仅总部培训部可派发专项行动包','err');
+  if(typeof p27DispatchActPack==='function')p27DispatchActPack('L3','「会背不会用」顾虑解除专项演练行动包');
   if(!S.packTpl.some(t=>t.id==='PT4'))S.packTpl.push(JSON.parse(JSON.stringify(V23_PACK_V2)));
   if(!S.packs.some(p=>p.tpl==='PT4')){const n=v23NewL('试点批').filter(l=>l.train).length;
-    S.packs.unshift({id:'PK0',tpl:'PT4',mid:'',kp:'K18',name:'顾虑解除专项(试点批 '+n+' 人)',steps:[{t:'学',done:false},{t:'演练',done:false},{t:'练题',done:false},{t:'复测',done:false}],due:addDays(today,14),status:'进行中',ts:today,v2:1,audience:n})}
-  /* 演示用:预置的"生效后 3 周"数据现在揭晓(真实环境要等观察期满) */
-  S.v2seen=true;
-  v23RefreshAll();
-  closeDlg();UI.tab.tune='配置版本';
-  toast('已生成配置版本 v'+nv+',进入 '+S.cfg.obsWeeks+' 周观察期;就绪度已按新口径重算,「生效后 3 周」演示数据已揭晓','ok');
+    S.packs.unshift({id:'PK0',tpl:'PT4',mid:'',kp:'XM-S11',name:'顾虑解除专项(试点批 '+n+' 人)',steps:[{t:'学',done:false},{t:'演练',done:false},{t:'练题',done:false},{t:'复测',done:false}],due:addDays(today,14),status:'进行中',ts:today,v2:1,audience:n})}
+  closeDlg();UI.tab.tune='行动追踪';
+  toast('已派发专项行动包，可在「行动追踪」查看过程指标改善（不热改考纲权重）','ok');
   render();
+};
+A.p27LockQuarter=()=>{
+  if(typeof canConfigure==='function'&&!canConfigure())return toast('仅总部培训部可发布季度锁版','err');
+  const row=typeof p27LockQuarter==='function'?p27LockQuarter():null;
+  toast(row?'已发布季度锁版 v'+row.ver+'（本季度冻结）':'已锁版','ok');render();
 };
 A.tnSnap=el=>{const v=S.cfgV.find(x=>x.ver===+el.dataset.v);
   openDlg('配置快照 · v'+v.ver,Object.keys(v.snap).map(k=>'<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f2f3f5"><span class="hint">'+esc(k)+'</span><b>'+esc(String(v.snap[k]))+'</b></div>').join(''),
@@ -627,8 +604,8 @@ function cfgEval(){
   const c=S.cfg;const W=c.srcW;
   const tot=Object.values(W).reduce((a,b)=>a+b,0);
   const fld=(k,label,val,hint,step,attr)=>'<div class="fld"><label>'+label+'</label><input type="number" step="'+(step||1)+'" id="ce_'+k+'" value="'+val+'" '+(attr||'')+' data-wc="ceChange"><div class="fh">'+hint+'</div></div>';
-  return srcBar('评价口径 = <b>所有可调杠杆</b>。每次保存会<b>先给影响预估</b>(用新值重算全体就绪度),再生成配置版本。这是"效果不理想时能改"的入口。')
-   +'<div class="card"><h3>① 来源权重 <span class="hint">强证据=测评/演练/现场实操；弱证据=行为/带教评价/自评。无强证据封顶 59，卖点/技能/流程缺测评或演练封顶 69</span></h3>'
+  return srcBar('评价口径 = <b>季度/半年度锁版治理参数</b>（含离线试算模拟）。调整权重可先用「预估影响」离线试算，再发布季度锁版；不再在日常做按周热切换。')
+   +'<div class="card"><h3>① 来源权重（离线试算与季度锁版） <span class="hint">2027 方案：理论分与实战态双轨独立判定，缺观察标「待验证」而非一刀切压成 59 分</span></h3>'
    +'<div class="fgrid">'+[['quiz','测评(题)',W.quiz],['drill','演练',W.drill],['behavior','实战行为(语料)',W.behavior],['coach','人工评价',W.coach],['self','自评',W.self]].map(x=>fld('w_'+x[0],x[1],x[2],'占比 0–1',.05,'min="0" max="1"')).join('')+'</div>'
    +'<div class="hint">合计 <b style="color:'+(Math.abs(tot-1)<0.001?'#0b7a50':'#a15c00')+'">'+tot.toFixed(2)+'</b>(不强制 = 1,系统按实际参与来源归一)</div></div>'
    +'<div class="card"><h3>② 掌握度参数</h3><div class="fgrid">'

@@ -174,15 +174,15 @@ function kgxHtml(){
   const seg=(k,arr)=>'<div class="kgx-seg" role="group">'+arr.map(a=>'<button type="button" class="'+(st.scope===a[0]?'on':'')+'" data-act="kgxScope" data-v="'+a[0]+'" aria-pressed="'+(st.scope===a[0])+'">'+a[1]+'</button>').join('')+'</div>';
   const lay=(k,t)=>'<label class="kgx-sw"><input type="checkbox" data-wc="kgxLayer" data-k="'+k+'" '+(st.layers[k]?'checked':'')+'> '+t+'</label>';
   return '<div class="kgx" id="kgx_root">'
-   +'<div class="kgx-kpis">'+kpi('知识点',D.act.length,'领域 '+L.order.length+' 个')+kpi('先学关系',D.edges.filter(e=>e.type==='pre').length,'领域内串成链')+kpi('同源关联',D.edges.filter(e=>e.type==='src').length,'跨领域 '+cross+' 条')+kpi('有缺口',gap,'占 '+Math.round(gap/Math.max(1,D.act.length)*100)+'%')+'</div>'
+   +'<div class="kgx-kpis">'+kpi('知识点',D.act.length,'8 领域缺口总览')+kpi('安全硬前置',D.edges.filter(e=>e.type==='pre').length,'≤10 条合规硬前置')+kpi('同源关联',D.edges.filter(e=>e.type==='src').length,'跨领域 '+cross+' 条')+kpi('有缺口',gap,'占 '+Math.round(gap/Math.max(1,D.act.length)*100)+'%')+'</div>'
    +'<div class="kgx-bar"><input id="kg_q" value="'+esc(UI.sel.kgQ||'')+'" placeholder="搜索名称或编号，命中高亮…" oninput="A.kgQ(this)" aria-label="搜索知识点">'
-   +seg('scope',[['all','全部'],['gap','只看缺口'],['p0','只看 P0']])+lay('pre','先学')+lay('src','同源')
+   +seg('scope',[['all','全部'],['gap','只看缺口'],['p0','只看 P0']])+lay('pre','安全硬前置')+lay('src','同源')
    +'<span class="kgx-sp"></span><button type="button" class="btn sm" data-act="kgxZoom" data-v="1.25" aria-label="放大">＋</button><button type="button" class="btn sm" data-act="kgxZoom" data-v="0.8" aria-label="缩小">－</button><button type="button" class="btn sm" data-act="kgxReset">重置视图</button></div>'
    +'<div class="kgx-legend" role="group" aria-label="领域筛选">'+legend+(st.only?'<button type="button" class="kgx-lg clr" data-act="kgxOnly" data-g="">显示全部领域</button>':'')+'</div>'
    +'<div class="kgx-main"><div class="kgx-stage" id="kgx_stage"><svg id="kgx_svg" class="kgx-svg" viewBox="0 0 '+KGX.W+' '+KGX.H+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="知识点关系图，共 '+D.act.length+' 个知识点">'+kgxSvg(D,L,st)+'</svg>'
    +'<div class="kgx-hud">'+Math.round(st.z*100)+'% · 显示 '+vis+' / '+D.act.length+'</div><div class="kgx-mm">'+kgxMini(D,L,st)+'</div></div>'
    +'<aside class="kgx-side" id="kgx_side" aria-live="polite">'+kgxPanel(D,L,st)+'</aside></div>'
-   +'<div class="hint" style="margin-top:8px">键盘：Tab 选中节点，回车打开详情，Esc 关闭。数据均为模拟值；先学链是迁移时按编号串成的占位，真实先后关系需业务确认。</div></div>';
+   +'<div class="hint" style="margin-top:8px">键盘：Tab 选中节点，回车打开详情，Esc 关闭。已砍掉全量占位先学链，仅保留 '+D.edges.filter(e=>e.type==='pre').length+' 条安全合规硬前置。</div></div>';
 }
 
 /* ---------- 交互 ---------- */

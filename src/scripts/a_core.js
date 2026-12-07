@@ -105,6 +105,8 @@ const SEED={
  kps:[],kpCand:[],mastery:{},qs:[],drills:[],ansLog:[],fbk:[],reports:[],likes:{},feedback:[],cimps:[],topics:[],insight:[],batches:[],agentCalls:[],agentDown:false,projects:[],apps:[],classes:[],results:{},learn:{},tickets:[],notices:[],
  /* ---- v23 理想态数据容器 ---- */
  dims:[],profiles:[],lrn:[],ev:{q:{},dr:{},co:{},se:{}},beh:{},out:{},mis:[],cfgV:[],packTpl:[],packs:[],trial:null,
+ /* ---- 2027 架构底座容器 ---- */
+ baselines:[],bindings:[],obs:[],rubrics:[],actPacks:[],champFb:[],
  roles:[{name:'周丽',role:'区域老师',region:'华北'},{name:'陈磊',role:'区域老师',region:'华东'},{name:'吴芳',role:'区域老师',region:'华南'},{name:'李晓梅',role:'总部培训部',region:'全国'}],
  cfg:{limit:10,minN:200,asr:80,asrNow:86,pass:70,wOnline:40,dislikeTh:25,hitTh:20,expWarn:14,kpQ:5,banned:['最低价','保证','绝对','100%','稳赚','包退'],tax:JSON.parse(JSON.stringify(TAX0)),topicSess:300,topicStores:50,notifOff:[],typeDef:JSON.parse(JSON.stringify(TYPE_DEF_SEED)),
   /* v23 可调杠杆(「配置中心 → 评价口径」):来源权重 / 掌握度参数 / 阈值 / 观察窗口 */
@@ -183,7 +185,7 @@ function overLimit(aud,start,end){ // 新建项目叠加后是否超限
 /* ---------- 持久化（E1）：只存用户可变子集，不存可从种子重算的理想态 ---------- */
 const LS_KEY='trainingdemo.save.v1';
 const LS_SCHEMA=1;
-const LS_FIELDS=['kps','contents','qs','drills','topics','projects','apps','classes','results','learn','tickets','packs','fbk','aiLog','PTAGS','cfg','cfgV','kpCand','cimps','feedback','aiSnooze','rvw','ctrlHit'];
+const LS_FIELDS=['kps','contents','qs','drills','topics','projects','apps','classes','results','learn','tickets','packs','fbk','aiLog','PTAGS','cfg','cfgV','kpCand','cimps','feedback','aiSnooze','rvw','ctrlHit','baselines','bindings','obs','rubrics','actPacks','champFb'];
 function saveNow(){
   try{
     const data={schema:LS_SCHEMA,today:today,at:new Date().toISOString()};
