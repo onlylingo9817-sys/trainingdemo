@@ -62,9 +62,8 @@ function pgKnowledgeContent(){
   const unm=kcUnmountedItems();
   const canNew=['hq','region'].includes(UI.role.type);
   const head='<div class="ph"><h2>知识点与内容 <span class="hint" style="font-weight:400">左选知识点，右管该点下的讲解、话术、考题、演练与发布范围</span></h2><div style="display:flex;gap:8px;flex-wrap:wrap">'
-    +'<button class="btn" data-act="kcTab" data-v="import">批量导入</button>'
     +(typeof p27AiChangePack==='function'?'<button class="btn" data-act="p27AiPackOpen">新品/政策更新助手</button>':'')
-    +(canNew?'<button class="btn" data-act="kcNewKp">+ 新增知识点</button><button class="btn pri" data-act="cNewMenu">+ 新增素材 ▾</button>':'')
+    +(canNew?'<button class="btn pri" data-act="kcNewKp">+ 新增知识点</button>':'')
     +'</div></div>';
   const TABS=[['split','按知识点管内容'],['matrix','覆盖度总览与图谱'],['all','全局素材检索'],['import','批量导入与反馈']];
   const tabBar='<div class="tabs">'+TABS.map(x=>'<div class="tab '+(st.tab===x[0]?'on':'')+'" data-act="kcTab" data-v="'+x[0]+'">'+x[1]+'</div>').join('')+'</div>';
@@ -113,7 +112,10 @@ function pgKnowledgeContent(){
   });
 
   if(!st.kid||(st.kid!=='__UNMOUNTED__'&&!kps.some(k=>k.id===st.kid))){
-    st.kid=(shownKps[0]||kps[0]).id;
+    const rich=shownKps.find(k=>{const s=statusById[k.id];return s&&s.cs.length>0&&s.qs.length>0})
+      ||shownKps.find(k=>{const s=statusById[k.id];return s&&s.cs.length>0})
+      ||shownKps[0]||kps[0];
+    st.kid=rich.id;
   }
 
   const grpOrder=(typeof kpGroupOrder==='function'?kpGroupOrder():[]).slice();
@@ -126,8 +128,7 @@ function pgKnowledgeContent(){
     +[['all','全部 '+kps.length],['gap','有缺口 '+gapN],['ok','齐备 '+okN]].map(x=>'<button type="button" class="kp-view '+(st.flt===x[0]?'on':'')+'" data-act="kcFlt" data-v="'+x[0]+'">'+x[1]+'</button>').join('')
     +'</div>'
     +'<div class="kc-item kc-unmounted '+(st.kid==='__UNMOUNTED__'?'on':'')+'" data-act="kcPick" data-id="__UNMOUNTED__">'
-    +'<div class="kc-it-top"><i class="kc-dot '+(unm.total?'warn':'ok')+'"></i><b>待归类素材（未挂知识点）</b><span class="tag '+(unm.total?'warn':'')+'">'+unm.total+'</span></div>'
-    +'<div class="hint">点此把游离话术、考题或演练快速挂回知识点</div>'
+    +'<div class="kc-it-top"><i class="kc-dot '+(unm.total?'kc-dot-warn':'kc-dot-ok')+'"></i><span class="kc-it-name">待归类素材（未挂知识点）</span><span class="tag '+(unm.total?'warn':'ok')+'">'+unm.total+'</span></div>'
     +'</div>'
     +'</div>'
     +'<div class="kc-tree">'
@@ -141,7 +142,7 @@ function pgKnowledgeContent(){
           const s=statusById[k.id];
           const cls=st.kid===k.id?'on':'';
           return '<div class="kc-item '+cls+'" data-act="kcPick" data-id="'+k.id+'">'
-            +'<div class="kc-it-top"><i class="kc-dot '+s.dot+'"></i><span class="kc-it-name">'+esc(k.name)+'</span><span class="tag '+(s.dot==='err'?'err':s.dot==='warn'?'warn':'ok')+'">'+s.short+'</span></div>'
+            +'<div class="kc-it-top"><i class="kc-dot kc-dot-'+s.dot+'"></i><span class="kc-it-name" title="'+esc(k.name)+'">'+esc(k.name)+'</span><span class="tag '+(s.dot==='err'?'err':s.dot==='warn'?'warn':'ok')+'">'+s.short+'</span></div>'
             +'<div class="kc-it-sub">'+esc(k.code||k.id)+' · '+esc(k.pri||'P1')+' · 讲'+s.cs.length+' · 题'+s.qs.length+' · 演'+s.ds.length+'</div>'
             +'</div>';
         }).join(''))
@@ -186,79 +187,68 @@ function kcRightKpPane(k){
   const sortedCs=s.cs.slice().sort((a,b)=>(kcContentMainRole(b,k.id)?1:0)-(kcContentMainRole(a,k.id)?1:0));
 
   const kpCard='<div class="card kc-kp-hd">'
-    +'<div class="kc-kp-top"><div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">'+esc((k.code||k.id)+' · '+k.name)+'</h3><span class="tag blue">'+esc(k.pri||'P1')+'</span><span class="tag">'+esc(k.group||'其他')+'</span><span class="hint">'+esc(cars)+'</span></div>'
-    +'<div style="margin-top:6px;color:#344054;font-size:13px"><b>学会标准：</b>'+esc(k.out||k.one||'暂无描述')+'</div></div>'
-    +'<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="kcEditKp" data-id="'+k.id+'">编辑知识点</button><button class="btn sm" data-act="kpOpen" data-id="'+k.id+'">掌握度与详情</button>'+(typeof p27SchedOpen==='function'||A.p27SchedOpen?'<button class="btn sm" data-act="p27SchedOpen" data-id="'+k.id+'">预约主讲接任</button>':'')+'</div></div>'
+    +'<div class="kc-kp-top"><div style="min-width:0;flex:1"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">'+esc((k.code||k.id)+' · '+k.name)+'</h3><span class="tag blue">'+esc(k.pri||'P1')+'</span><span class="tag">'+esc(k.group||'其他')+'</span></div>'
+    +'<div style="margin-top:6px;color:#344054;font-size:13px"><b>学会标准：</b>'+esc(k.out||k.one||'暂无描述')+' <span class="hint">· 适用：'+esc(cars)+'</span></div></div>'
+    +'<div class="kc-kp-acts"><button class="btn sm" data-act="kcEditKp" data-id="'+k.id+'">编辑知识点</button><button class="btn sm" data-act="kpOpen" data-id="'+k.id+'">掌握度与详情</button>'+(typeof p27SchedOpen==='function'||A.p27SchedOpen?'<button class="btn sm" data-act="p27SchedOpen" data-id="'+k.id+'">预约主讲接任</button>':'')+'</div></div>'
     +'<details class="kc-boundary"><summary>查看边界要求（包含 / 不包含）与年款覆盖规则</summary>'
     +'<div class="kc-bd-grid"><div><b>包含范围：</b>'+esc(k.inc||'未填')+'</div><div><b>不教/边界：</b>'+esc(k.exc||'未填')+'</div></div></details>'
     +'<div class="kc-ready-strip">'
-    +'<div class="kc-rs-item '+(s.main?'ok':'err')+'"><b>① 核心主讲解</b><span>'+(s.main?esc(s.main.title.slice(0,26)):s.anyMain?'主讲解未定稿':'尚未指定主讲解')+'</span></div>'
-    +'<div class="kc-rs-item '+(s.aq>=s.needQ?'ok':'warn')+'"><b>② 核心测评题</b><span>'+s.aq+' / '+s.needQ+' 道已定稿</span></div>'
-    +'<div class="kc-rs-item '+((s.needD===0||s.ad>=s.needD)?'ok':'warn')+'"><b>③ 过关情景演练</b><span>'+(s.needD?s.ad+' / '+s.needD+' 场已定稿':'当前知识点免演练')+'</span></div>'
+    +'<div class="kc-rs-item '+(s.main?'kc-rs-ok':'kc-rs-err')+'"><b>① 核心主讲解</b><span>'+(s.main?esc(s.main.title.slice(0,26)):s.anyMain?'主讲解未定稿':'尚未指定主讲解')+'</span></div>'
+    +'<div class="kc-rs-item '+(s.aq>=s.needQ?'kc-rs-ok':'kc-rs-warn')+'"><b>② 核心测评题</b><span>'+s.aq+' / '+s.needQ+' 道已定稿</span></div>'
+    +'<div class="kc-rs-item '+((s.needD===0||s.ad>=s.needD)?'kc-rs-ok':'kc-rs-warn')+'"><b>③ 过关情景演练</b><span>'+(s.needD?s.ad+' / '+s.needD+' 场已定稿':'当前知识点免演练')+'</span></div>'
     +'</div></div>';
 
   const actBar='<div class="kc-act-bar">'
     +'<div class="kc-kind-pills">'
     +[['all','全部展示'],['c','讲解与话术 '+s.cs.length],['q','测评考题 '+s.qs.length],['d','情景演练 '+s.ds.length]].map(x=>'<button type="button" class="kp-view '+(kindF===x[0]?'on':'')+'" data-act="kcKindF" data-v="'+x[0]+'">'+x[1]+'</button>').join('')
-    +'</div>'
-    +'<div class="kc-new-btns">'
-    +'<button class="btn sm pri" data-act="kcNewC" data-kind="课程" data-id="'+k.id+'">+ 写课程</button>'
-    +'<button class="btn sm" data-act="kcNewC" data-kind="话术" data-id="'+k.id+'">+ 写话术</button>'
-    +'<button class="btn sm" data-act="kcNewQ" data-id="'+k.id+'" data-src="'+(mainLecture?mainLecture.id:'')+'">+ 出考题</button>'
-    +'<button class="btn sm" data-act="kcNewDr" data-id="'+k.id+'" data-src="'+(mainLecture?mainLecture.id:'')+'">+ 建演练</button>'
-    +'<button class="btn sm" data-act="kcMountExist" data-id="'+k.id+'">关联已有内容</button>'
-    +'</div></div>';
+    +'</div><span class="hint">可在下方对应区块直接新建或切换</span></div>';
 
-  const secA=(kindF==='all'||kindF==='c')?'<div class="card kc-sec"><div class="kc-sec-hd"><h3>① 讲解与话术 <span class="hint">编写、审核定稿与零售通展示范围一体化管理</span></h3></div>'
-    +(sortedCs.length?'<div class="tw"><table class="t"><tr><th>角色</th><th>标题</th><th>性质 / 载体</th><th>适用范围</th><th>当前状态</th><th>操作</th></tr>'
+  const secA=(kindF==='all'||kindF==='c')?'<div class="card kc-sec"><div class="kc-sec-hd"><div><h3>① 讲解与话术</h3><div class="hint">编写、审核定稿与零售通展示范围一体化管理</div></div><div class="kc-sec-acts"><button class="btn sm pri" data-act="kcNewC" data-kind="课程" data-id="'+k.id+'">+ 写课程</button><button class="btn sm" data-act="kcNewC" data-kind="话术" data-id="'+k.id+'">+ 写话术</button><button class="btn sm" data-act="kcMountExist" data-id="'+k.id+'">关联已有</button></div></div>'
+    +(sortedCs.length?'<div class="tw"><table class="t"><tr><th>内容（角色 / 载体）</th><th>适用范围</th><th>当前状态</th><th>操作</th></tr>'
       +sortedCs.map(c=>{
         const isMain=kcContentMainRole(c,k.id);
         const stInfo=kcContentStatusInfo(c);
         const sc=(typeof kpItemScope==='function'?kpItemScope(c):[]).join('、')||'全车系';
         const yrs=(c.yearScope&&c.yearScope.length)?c.yearScope.join('、'):'全年款';
-        const acts=['<a class="link" data-act="kcViewC" data-id="'+c.id+'" data-kid="'+k.id+'">查看</a>','<a class="link" data-act="kcEditC" data-id="'+c.id+'" data-kid="'+k.id+'">编辑</a>'];
+        const acts=['<a class="link" data-act="kcEditC" data-id="'+c.id+'" data-kid="'+k.id+'">编辑</a>'];
         if(c.st==='草稿')acts.push('<a class="link" data-act="kcSubmitC" data-id="'+c.id+'" data-kid="'+k.id+'">提交审核</a>');
         else if(c.st==='审核中')acts.push('<a class="link" data-act="kcReviewC" data-id="'+c.id+'" data-kid="'+k.id+'">审核定稿</a>');
         else if(usableC(c))acts.push('<a class="link" data-act="cPubChange" data-id="'+c.id+'">'+(stInfo.kind==='live'?'发布设置':'发布到展厅')+'</a>');
         else if(c.st==='已归档'||c.st==='已停用')acts.push('<a class="link" data-act="cRestore" data-id="'+c.id+'">恢复</a>');
-        if(!isMain)acts.push('<a class="link" data-act="kcSetMain" data-id="'+c.id+'" data-kid="'+k.id+'">设为主讲解</a>');
-        return '<tr><td><span class="tag '+(isMain?'pri':'')+'">'+(isMain?'主讲解':'补充材料')+'</span></td>'
-          +'<td style="white-space:normal;min-width:200px"><a class="link" data-act="kcViewC" data-id="'+c.id+'" data-kid="'+k.id+'"><b>'+esc(c.title)+'</b></a><div class="hint">'+c.id+' · v'+(c.ver||1)+'</div></td>'
-          +'<td>'+kindTag(c.kind)+' <span class="hint">'+esc(c.type)+'</span></td>'
-          +'<td class="hint">'+esc(sc)+' / '+esc(yrs)+'</td>'
+        if(!isMain)acts.push('<a class="link" data-act="kcSetMain" data-id="'+c.id+'" data-kid="'+k.id+'">设为主讲</a>');
+        return '<tr>'
+          +'<td style="white-space:normal;min-width:220px"><a class="link" data-act="kcViewC" data-id="'+c.id+'" data-kid="'+k.id+'"><b>'+esc(c.title)+'</b></a><div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;align-items:center"><span class="tag '+(isMain?'pri':'')+'">'+(isMain?'主讲解':'补充')+'</span>'+kindTag(c.kind)+'<span class="hint">'+esc(c.type)+' · '+c.id+' · v'+(c.ver||1)+'</span></div></td>'
+          +'<td class="hint" style="white-space:normal;max-width:160px">'+esc(sc)+' / '+esc(yrs)+'</td>'
           +'<td><span class="tag '+stInfo.cls+'">'+stInfo.text+'</span></td>'
-          +'<td style="white-space:nowrap">'+acts.join(' ')+'</td></tr>';
+          +'<td style="white-space:nowrap">'+acts.join(' · ')+'</td></tr>';
       }).join('')+'</table></div>'
-    :'<div class="hint">这个知识点还没有讲解或话术。点上方「+ 写课程」或「+ 写话术」，写完会自动设为主讲解。</div>')
+    :'<div class="hint">这个知识点还没有讲解或话术。点右上角「+ 写课程」或「+ 写话术」，写完会自动设为主讲解。</div>')
     +'</div>':'';
 
-  const secB=(kindF==='all'||kindF==='q')?'<div class="card kc-sec"><div class="kc-sec-hd"><h3>② 测评考题 <span class="hint">先定考点和来源话术再出题；点击用途可在核心测评/巩固练习间切换</span></h3></div>'
-    +(s.qs.length?'<div class="tw"><table class="t"><tr><th>用途</th><th>题干</th><th>题型</th><th>来源依据</th><th>状态</th><th>正确率</th><th>操作</th></tr>'
+  const secB=(kindF==='all'||kindF==='q')?'<div class="card kc-sec"><div class="kc-sec-hd"><div><h3>② 测评考题</h3><div class="hint">先定考点和来源话术再出题；点击左侧用途可在核心测评与巩固练习间切换</div></div><div class="kc-sec-acts"><button class="btn sm pri" data-act="kcNewQ" data-id="'+k.id+'" data-src="'+(mainLecture?mainLecture.id:'')+'">+ 出考题</button></div></div>'
+    +(s.qs.length?'<div class="tw"><table class="t"><tr><th>用途</th><th>题干与来源</th><th>状态</th><th>正确率</th><th>操作</th></tr>'
       +s.qs.map(q=>{
         const sc=q.src&&content(q.src);const acc=typeof qAcc==='function'?qAcc(q):null;
         return '<tr><td><button type="button" class="btn sm '+(q.role==='锚题'?'pri':'')+'" data-act="kcToggleQRole" data-id="'+q.id+'" data-kid="'+k.id+'" title="点击切换用途">'+(q.role==='锚题'?'核心测评':'巩固练习')+'</button></td>'
-          +'<td style="white-space:normal;min-width:220px"><a class="link" data-act="kcEditQ" data-id="'+q.id+'" data-kid="'+k.id+'">'+esc(q.stem)+'</a></td>'
-          +'<td>'+esc(q.type)+'</td>'
-          +'<td class="hint">'+(sc?esc(sc.title.slice(0,16)):'未关联')+'</td>'
+          +'<td style="white-space:normal;min-width:220px"><a class="link" data-act="kcEditQ" data-id="'+q.id+'" data-kid="'+k.id+'">'+esc(q.stem)+'</a><div class="hint">'+esc(q.type)+' · 来源：'+(sc?esc(sc.title.slice(0,18)):'未关联')+'</div></td>'
           +'<td><span class="tag '+(q.st==='已定稿'?'ok':q.st==='草稿'?'blue':'')+'">'+esc(q.st)+'</span></td>'
           +'<td>'+(q.stat&&q.stat.n?q.stat.n+'次 / '+acc+'%':'<span class="hint">未作答</span>')+'</td>'
-          +'<td style="white-space:nowrap"><a class="link" data-act="kcEditQ" data-id="'+q.id+'" data-kid="'+k.id+'">编辑</a>'+(q.st==='草稿'?' <a class="link" data-act="qPass" data-id="'+q.id+'">定稿</a>':'')+'</td></tr>';
+          +'<td style="white-space:nowrap"><a class="link" data-act="kcEditQ" data-id="'+q.id+'" data-kid="'+k.id+'">编辑</a>'+(q.st==='草稿'?' · <a class="link" data-act="qPass" data-id="'+q.id+'">定稿</a>':'')+'</td></tr>';
       }).join('')+'</table></div>'
-    :'<div class="hint">还没有考题。点上方「+ 出考题」，系统会自动带上主讲解作为出题依据。</div>')
+    :'<div class="hint">还没有考题。点右上角「+ 出考题」，系统会自动带上主讲解作为出题依据。</div>')
     +'</div>':'';
 
-  const secC=(kindF==='all'||kindF==='d')?'<div class="card kc-sec"><div class="kc-sec-hd"><h3>③ 情景演练 <span class="hint">模拟客户对练；支持在过关演练与巩固演练间切换</span></h3></div>'
-    +(s.ds.length?'<div class="tw"><table class="t"><tr><th>用途</th><th>演练名称</th><th>场景</th><th>回合</th><th>状态</th><th>通关率</th><th>操作</th></tr>'
+  const secC=(kindF==='all'||kindF==='d')?'<div class="card kc-sec"><div class="kc-sec-hd"><div><h3>③ 情景演练</h3><div class="hint">模拟客户对练；点击左侧用途可在过关演练与巩固演练间切换</div></div><div class="kc-sec-acts"><button class="btn sm pri" data-act="kcNewDr" data-id="'+k.id+'" data-src="'+(mainLecture?mainLecture.id:'')+'">+ 建演练</button></div></div>'
+    +(s.ds.length?'<div class="tw"><table class="t"><tr><th>用途</th><th>演练名称与场景</th><th>状态</th><th>通关率</th><th>操作</th></tr>'
       +s.ds.map(d=>{
         const pr=typeof drPassRate==='function'?drPassRate(d):null;
         return '<tr><td><button type="button" class="btn sm '+(d.role==='锚定演练'?'pri':'')+'" data-act="kcToggleDRole" data-id="'+d.id+'" data-kid="'+k.id+'" title="点击切换用途">'+(d.role==='锚定演练'?'过关演练':'巩固演练')+'</button></td>'
-          +'<td style="white-space:normal;min-width:200px"><a class="link" data-act="kcEditDr" data-id="'+d.id+'" data-kid="'+k.id+'">'+esc(d.name)+'</a></td>'
-          +'<td>'+esc(d.scene)+'</td><td>'+(d.turns?d.turns.length:0)+' 回合</td>'
+          +'<td style="white-space:normal;min-width:200px"><a class="link" data-act="kcEditDr" data-id="'+d.id+'" data-kid="'+k.id+'">'+esc(d.name)+'</a><div class="hint">'+esc(d.scene)+' · '+(d.turns?d.turns.length:0)+' 回合</div></td>'
           +'<td><span class="tag '+(d.st==='已定稿'?'ok':d.st==='草稿'?'blue':'')+'">'+esc(d.st)+'</span></td>'
           +'<td>'+(d.stat&&d.stat.n?d.stat.n+'次 / '+pr+'%':'<span class="hint">未练</span>')+'</td>'
-          +'<td style="white-space:nowrap"><a class="link" data-act="kcEditDr" data-id="'+d.id+'" data-kid="'+k.id+'">编辑</a>'+(d.st==='草稿'?' <a class="link" data-act="drPass" data-id="'+d.id+'">定稿</a>':'')+'</td></tr>';
+          +'<td style="white-space:nowrap"><a class="link" data-act="kcEditDr" data-id="'+d.id+'" data-kid="'+k.id+'">编辑</a>'+(d.st==='草稿'?' · <a class="link" data-act="drPass" data-id="'+d.id+'">定稿</a>':'')+'</td></tr>';
       }).join('')+'</table></div>'
-    :'<div class="hint">还没有情景演练。点上方「+ 建演练」创建多回合对话脚本。</div>')
+    :'<div class="hint">还没有情景演练。点右上角「+ 建演练」创建多回合对话脚本。</div>')
     +'</div>':'';
 
   return kpCard+actBar+secA+secB+secC;
@@ -423,7 +413,7 @@ function pgProjectsRemedial(){
   const all=kcRemedialRows();
   const rows=all.filter(r=>(!rf.src||r.srcLabel===rf.src)&&(!rf.st||(rf.st==='done'?r.done:rf.st==='overdue'?r.overdue:!r.done)));
   const ingN=all.filter(r=>!r.done).length,doneN=all.filter(r=>r.done).length,ovN=all.filter(r=>r.overdue).length;
-  return srcBar('所有轻量补学（原学习包、L2 口径变更重考、实操回炉）已统一收编至此。底层按<b>「人 × 知识点」统一核销</b>：顾问在任意项目通过最新核心测评/实操后，同名知识点补学自动同步完成。')
+  return '<div class="ux-note">所有轻量补学（L2 口径变更重考、实操打卡回炉、错题专项）已收编至此；按<b>「人 × 知识点」统一核销</b>，在任意项目过关后自动同步完成。</div>'
     +'<div class="grid g4" style="margin-bottom:14px">'
     +'<div class="stat"><div class="l">进行中补学</div><div class="n" style="color:var(--pri)">'+ingN+'</div><div class="hint">按人 × 知识点追踪</div></div>'
     +'<div class="stat"><div class="l">已核销关闭</div><div class="n" style="color:var(--ok)">'+doneN+'</div><div class="hint">线上复测或实操独立完成</div></div>'
@@ -432,7 +422,7 @@ function pgProjectsRemedial(){
     +'<div class="card" style="padding:12px 16px"><div class="filg">'
     +'<div class="fi2"><label>触发来源</label><select data-wc="kcRemF" data-k="src"><option value="">全部来源</option>'+['政策/参数大改','实操打卡回炉','薄弱点/错题定向','季度调优专项'].map(x=>'<option '+(rf.src===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div>'
     +'<div class="fi2"><label>核销状态</label><select data-wc="kcRemF" data-k="st"><option value="">全部状态</option><option value="open" '+(rf.st==='open'?'selected':'')+'>进行中</option><option value="overdue" '+(rf.st==='overdue'?'selected':'')+'>已逾期</option><option value="done" '+(rf.st==='done'?'selected':'')+'>已核销完成</option></select></div>'
-    +'<div class="fi2" style="align-self:end;margin-left:auto"><button class="btn pri sm" data-act="kcQuickRemOpen">+ 一键发起定向补学</button></div></div></div>'
+    +'</div></div>'
     +(rows.length?'<div class="tw"><table class="t nw stk"><tr><th>触发来源</th><th>补学事项</th><th>覆盖对象</th><th>进度 / 原因</th><th>截止</th><th>状态</th><th>操作</th></tr>'
       +rows.slice(0,40).map(r=>'<tr><td><span class="tag '+(r.srcLabel==='政策/参数大改'?'warn':r.srcLabel==='实操打卡回炉'?'blue':'')+'">'+esc(r.srcLabel)+'</span></td>'
         +'<td style="white-space:normal;min-width:190px"><b>'+esc(r.name)+'</b></td>'

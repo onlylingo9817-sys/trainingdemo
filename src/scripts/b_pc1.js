@@ -70,7 +70,7 @@ function renderMenu(){
   const g=(t,k)=>k.some(x=>ok.includes(x))?'<div class="mg">'+t+'</div>':'';
   $('#menu').innerHTML='<div class="who"><b>'+UI.role.n.split(' · ')[1]+'</b>'+UI.role.n.split(' · ')[0]+' · 数据范围:'+(UI.role.type==='region'?UI.role.region:'全国')+'</div>'
    +g('日常运营',['workbench','topics'])+it(['workbench'],'工作台','workbench','ov','<span class="tg">新</span>')+it(['topics','topic'],'课题池','topics','tp','')
-   +g('知识与备料',['kc'])+it(['kc','catalog','kp','kpform','content','cedit','cdetail','qform','dform','publish'],'知识点与内容','kc','ca','<span class="tg b">左树右表</span>')
+   +g('知识与备料',['kc'])+it(['kc','catalog','kp','kpform','content','cedit','cdetail','qform','dform','publish'],'知识点与内容','kc','ca','')
    +g('培训与辅导',['projects','coach'])+it(['projects','detail','form','approvals'],'学习项目','projects','pj',n?'<span class="dot">'+n+'</span>':'')+it(['coach'],'入店辅导','coach','co','')
    +g('看效果',['effect'])+it(['effect','overview','student','people','person'],'效果与大盘','effect','ef','')
    +g('系统',['config'])+it(['config'],'配置中心','config','cf','')

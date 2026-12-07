@@ -105,8 +105,9 @@ function rSchool(){
    +'<div data-act="rgo" data-p="adapt"><i>升</i><b>能力提升</b><small>'+(rdyScore==null?(needUp?'待提升 '+needUp+' 项':'先做诊断'):'就绪度 '+rdyScore)+'</small></div>'
    +'<div data-act="rgo" data-p="adapt"><i>练</i><b>AI 对练</b><small>'+S.drills.filter(drUsable).length+' 个演练</small></div>'
    +'<div data-act="rxGoMis"><i>错</i><b>错题本</b><small>错题回炉巩固</small></div>'
-   +'<div data-act="p27ObsOpen"><i>记</i><b>30 秒极简实操打卡</b><small>已记 '+(S.obs||[]).length+' 条</small></div>'
+   +'<div data-act="rgo" data-p="learn"><i>任</i><b>全部任务</b><small>学习项目与日程</small></div>'
    +'</div>'
+   +'<div class="p27-obs-bar"><div><b>30 秒极简实操打卡</b><span>店长 / 带教现场观察 · 已记 '+(S.obs||[]).length+' 条</span></div><button class="rb gh" data-act="p27ObsOpen">去打卡</button></div>'
    +'<div class="zone"><div class="zone-h"><b>学习专区·销售顾问</b><span class="dd2">切换角色 ▾</span></div><div class="zone-t">'+cats.map((c,i)=>'<span class="'+(ci===i?'on':'')+'" data-act="rcat" data-i="'+i+'">'+c+'</span>').join('')+'</div>'
    +'<div style="padding:4px 14px 20px">'+(cl.length?cl.map(c=>'<div class="td" data-act="rZone" data-id="'+c.id+'" style="cursor:pointer"><div class="ic" style="background:#eef3ff;color:#2b6fe0">'+({图文:'文',视频:'视',PDF:'P'}[c.type]||'文')+'</div><div class="tx"><b>'+esc(c.title)+'</b><small>'+c.type+(c.script?' · 话术':'')+(c.car&&c.car!=='通用车型'?' · '+esc(c.car):'')+' · 👍 '+c.up+'</small></div></div>').join(''):'<div style="text-align:center;color:#999;padding:24px 0;font-size:13px">暂无内容</div>')+'</div></div>'
    +'<details class="rx-jgdemo" style="margin:0 12px 16px"><summary>更多功能（演示未复刻）</summary><div class="jg rx-jgdemo-grid">'+jgDemo.map(n=>'<div class="rx-off"><i>·</i>'+n+'</div>').join('')+'</div></details>';
