@@ -956,4 +956,9 @@ tr.kp-click{cursor:pointer}
 .p27-obs-bar{margin:0 12px 8px;padding:9px 12px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #f0f1f3}
 .p27-obs-bar b{display:block;font-size:13px;color:#1f2329}
 .p27-obs-bar span{display:block;font-size:11.5px;color:#8c95a5;margin-top:2px}
+.dlg.coach-dlg{width:min(1040px,92vw);max-height:90vh}
+.coach-dlg .coach-detail{max-height:none;overflow:visible;padding-right:0}
+.coach-evi{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.coach-visit-inline{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.coach-visit-inline input{padding:4px 8px;border:1px solid var(--bd);border-radius:6px;font-size:12px}
 @media(max-width:1024px){.kc-split{grid-template-columns:1fr}.kc-left{position:static;max-height:none}.kc-kp-top{flex-wrap:wrap}.kc-ready-strip,.kc-bd-grid{grid-template-columns:1fr}}
