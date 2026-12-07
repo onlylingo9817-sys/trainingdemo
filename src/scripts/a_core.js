@@ -108,7 +108,7 @@ const SEED={
  roles:[{name:'周丽',role:'区域老师',region:'华北'},{name:'陈磊',role:'区域老师',region:'华东'},{name:'吴芳',role:'区域老师',region:'华南'},{name:'李晓梅',role:'总部培训部',region:'全国'}],
  cfg:{limit:10,minN:200,asr:80,asrNow:86,pass:70,wOnline:40,dislikeTh:25,hitTh:20,expWarn:14,kpQ:5,banned:['最低价','保证','绝对','100%','稳赚','包退'],tax:JSON.parse(JSON.stringify(TAX0)),topicSess:300,topicStores:50,notifOff:[],typeDef:JSON.parse(JSON.stringify(TYPE_DEF_SEED)),
   /* v23 可调杠杆(「配置中心 → 评价口径」):来源权重 / 掌握度参数 / 阈值 / 观察窗口 */
-  srcW:{quiz:.35,drill:.25,behavior:.30,coach:.10,self:0},behWin:4,behN:18,win:6,decay:.85,shrinkA:.6,shrinkB:.4,retestDays:3,
+  srcW:{quiz:.40,drill:.40,behavior:.10,coach:.10,self:0},behWin:4,behN:18,win:6,decay:.85,shrinkA:.6,shrinkB:.4,retestDays:3,
   weakN:3,weakR:.5,obsWeeks:4,smallN:8,corrTh:.3,funnelGate:8}
 };
 const ROLES=[{k:'hq',n:'总部培训部 · 刘翔',name:'刘翔',type:'hq',region:'全国'},{k:'r1',n:'区域老师 · 周丽(华北)',name:'周丽',type:'region',region:'华北'},{k:'r2',n:'区域老师 · 陈磊(华东)',name:'陈磊',type:'region',region:'华东'},{k:'boss',n:'管理层 · 老板',name:'老板',type:'boss',region:'全国'}];

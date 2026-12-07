@@ -45,7 +45,7 @@ A.go=el=>{closeDlg();UI.page=el.dataset.p;if(el.dataset.t)UI.tab[el.dataset.p]=e
 function render(){
   if(UI&&UI.page==='tagmanage'){UI.page='config';UI.tab=UI.tab||{};UI.tab.config='标签管理'}
   if(document.body.dataset.end==='rn')renderRN();else renderPC();
-  if(!(window.__SKIP_SAVE_UNTIL&&Date.now()<window.__SKIP_SAVE_UNTIL)&&typeof saveNow==='function'&&UI)saveNow();
+  if(!(window.__SKIP_SAVE_UNTIL&&Date.now()<window.__SKIP_SAVE_UNTIL)&&typeof saveNow==='function'&&UI&&!saveNow()&&typeof htmlCourseStorageError==='function')htmlCourseStorageError();
 }
 
 /* 权限判断：只能在函数体内用 UI（脚本顶层不能碰 S/UI） */

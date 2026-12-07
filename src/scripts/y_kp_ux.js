@@ -23,7 +23,7 @@ A.kpBackLib=()=>{UI.page='catalog';UI.tab.catalog=KP_TAB_LIB;render();const m=$(
 /* ---------- 2. 页签说明 / 帮助：按当前页面显示，替代全站统一横幅 ---------- */
 const KP_TAB_NOTE={
   '总览':'按岗位、车型、学习阶段看每个知识点能不能讲、能不能考，并按领域汇总；点领域、热力格或缺口可直接进入知识点库。',
-  '知识图谱':'看知识点之间的先学、后学和相关关系，用来安排学习顺序；颜色对应知识点库的领域分组。',
+  '知识图谱':'看知识点之间的先学、后学和同源关系，用来安排学习顺序；颜色对应知识点库的领域，外环表示讲解、题、演练是否齐。',
   '知识点库':'公司要教的全部知识点。先看红色缺口，点一行进入详情，补讲解、题和演练。',
   '候选':'系统从语料、一线反馈、课题池里发现的候选。确认后才进入知识点库；和已有点相近的，先并入。',
   '补学进度':'知识点口径变更后，谁还没补学。当前是演示数据，不向学员推送。'
@@ -31,7 +31,7 @@ const KP_TAB_NOTE={
 function kpTabNote(t){const s=KP_TAB_NOTE[t];return s?'<div class="ux-note">'+esc(s)+'</div>':''}
 const KP_HELP={
   '总览':'先选统计口径（岗位 / 车型 / 学习阶段 / 优先级），再看四个指标、缺口清单和各领域进展；点领域行、热力格或「去补」进入知识点库。',
-  '知识图谱':'点任意节点看它的先学、后学和相关点；「只突出有缺口的点」按知识点库的缺口判定，可以先看哪里最缺。',
+  '知识图谱':'悬停看邻居，点击节点看详情，拖动、滚轮可移动缩放；点图例只看一个领域，「只看缺口」可以先看哪里最缺。',
   '知识点库':'用顶部视图或筛选缩小范围，点一行进入详情；缺口列直接写明缺什么。',
   '候选':'「补全并新增」会打开预填好的新增表单，走和手工新增一样的校验；相近的先「并入已有」。',
   '补学进度':'按状态筛选，逾期的先催办；任务关闭后会留在「已完成」里。',
@@ -57,28 +57,23 @@ const __uxApg=aiPageGuideHtml;
 aiPageGuideHtml=function(){return ['catalog','kp','kpform'].includes(UI.page)?'':__uxApg()};
 aiKpDetailAdvice=function(){return ''};
 
-/* ---------- 3. 缺口表述：列表、总览、详情共用同一套文字 ---------- */
-function kpGapList(k,h){
-  h=h||kpV12Health(k);
-  const a=kpV12Assess(k),nq=a.anchorQ||0,nd=['卖点','技能','流程'].includes(kpV12Type(k))?(a.anchorDrill||0):0;
-  const o=[];
-  if(!k.owner)o.push(['err','缺负责人','缺负责人']);
-  if(h.cells.exp.s!=='ok')o.push(['err','缺核心讲解','缺讲解']);
-  if(h.aq<nq)o.push(['warn','核心题 '+h.aq+'/'+nq,'题 '+h.aq+'/'+nq]);
-  if(h.ad<nd)o.push(['warn','过关演练 '+h.ad+'/'+nd,'演练 '+h.ad+'/'+nd]);
-  if(h.cells.exp.s==='ok'&&!h.fresh)o.push(['warn','待复核或已过期','待复核']);
-  return o;
-}
+/* ---------- 3. 缺口表述：列表、总览、详情共用同一套文字 ----------
+ * kpGapList / kpGovList / kpRowStatus 的唯一实现已收口到 x_kp_v15.js；
+ * 这里只保留渲染辅助，避免再出现「总览 25 / 列表 29」两套口径。 */
 function kpGapChips(k,h){
   const a=kpGapList(k,h);
   return a.slice(0,3).map(x=>'<span class="tag '+x[0]+'">'+esc(x[2]||x[1])+'</span>').join('')+(a.length>3?'<span class="hint"> 等 '+a.length+' 项</span>':'');
 }
+function kpGovChips(k){
+  const a=kpGovList(k);
+  return a.length?a.slice(0,3).map(x=>'<span class="tag '+(x.level==='err'?'err':'warn')+'">'+esc(x.short||x.label)+'</span>').join('')+(a.length>3?'<span class="hint"> 等 '+a.length+' 项</span>':''):'<span class="hint">—</span>';
+}
 function kpReadyLine(k,h){
-  const g=kpGapList(k,h);
-  if(!g.length&&!h.pending)return '<div class="ux-verdict ok">已完备：负责人、核心讲解、考核规格和时效都已就绪。</div>';
-  if(!g.length)return '<div class="ux-verdict warn">内容待核：业务口径还没和负责人核对，暂按未完成统计。</div>';
+  const g=kpGapList(k,h),gov=kpGovList(k);
+  if(!g.length&&!gov.length)return '<div class="ux-verdict ok">已完备：负责人、核心讲解、考核规格和时效都已就绪。</div>';
+  if(!g.length)return '<div class="ux-verdict warn">内容已齐，治理待办：'+gov.map(x=>esc(x.label)).join('、')+'。</div>';
   const blocked=g.some(x=>x[0]==='err');
-  return '<div class="ux-verdict '+(blocked?'err':'warn')+'">'+(blocked?'还不能上课：':'可以上课，但还没完备：')+g.map(x=>esc(x[1])).join('、')+'。</div>';
+  return '<div class="ux-verdict '+(blocked?'err':'warn')+'">'+(blocked?'还不能上课：':'可以上课，但还没完备：')+g.map(x=>esc(x[1])).join('、')+'。'+(gov.length?'<span class="hint">治理提醒：'+gov.map(x=>esc(x.label)).join('、')+'。</span>':'')+'</div>';
 }
 
 /* ---------- 4. 补学任务：状态由「截止日 + 演示日期」推导，不写死 ---------- */
@@ -214,9 +209,13 @@ kpOverviewNew=function(){
     +m('时效健康度',s.fresh+'%',s.f+' / '+Math.max(1,s.c)+' 个点在有效期内','计入覆盖度的点里，未过期、未超复核日的占比')+'</div>';
   const sub='<div class="ux-subline"><span>内容待核 <b>'+s.p+'</b> 个<span class="hint">（计入分母，不计入完成）</span></span><span>补学任务 <b>'+ts.done+' / '+ts.total+'</b> 已完成，逾期 <b'+(ts.overdue?' style="color:var(--err)"':'')+'>'+ts.overdue+'</b> <a class="link" data-act="tab" data-k="catalog" data-v="补学进度">去看 ›</a></span></div>';
   const sev=k=>kpGapList(k).some(x=>x[0]==='err')?0:1;
-  const gaps=(S.kps||[]).filter(k=>kpV12Metrics(k,ctx)&&kpGapList(k).length).sort((a,b)=>sev(a)-sev(b)||(a.pri===b.pri?0:a.pri==='P0'?-1:1)||a.name.localeCompare(b.name,'zh'));
+  const judged=(S.kps||[]).filter(k=>kpV12Metrics(k,ctx)).map(k=>({k,j:kpJudge(k,ctx)}));
+  const gaps=judged.filter(x=>x.j.contentGaps.length).map(x=>x.k).sort((a,b)=>sev(a)-sev(b)||(a.pri===b.pri?0:a.pri==='P0'?-1:1)||a.name.localeCompare(b.name,'zh'));
+  const govRows=judged.filter(x=>x.j.govGaps.length).map(x=>x.k);
   const gapRow=k=>'<tr class="kp-click" data-act="kpOpen" data-id="'+k.id+'"><td><b>'+esc(k.name)+'</b><div class="hint">'+esc(k.code)+' · '+esc(k.group||k.domain)+' · '+esc(k.pri)+'</div></td><td>'+kpGapChips(k)+'</td><td>'+(k.owner?esc(k.owner):'<span class="tag err">未指定</span>')+'</td><td><a class="link" data-act="kpOpen" data-id="'+k.id+'">去补 ›</a></td></tr>';
-  const gapCard='<div class="card"><h3>待补缺口 <span class="hint">当前口径下 '+gaps.length+' 个点还没完备（缺讲解、负责人的排前面）</span>'+(gaps.length>8?'<a class="link" data-act="kpGapAll" style="margin:0">查看全部 '+gaps.length+' 条 ›</a>':'')+'</h3>'
+  const govCard='<div class="card"><h3>治理提醒 <span class="hint">'+govRows.length+' 个点有负责人 / 复核 / 待核事项；不计入内容缺口</span></h3>'
+    +(govRows.length?'<div class="tw"><table class="t"><tr><th>知识点</th><th>治理事项</th><th>负责人</th><th>操作</th></tr>'+govRows.slice(0,8).map(k=>'<tr class="kp-click" data-act="kpOpen" data-id="'+k.id+'"><td><b>'+esc(k.name)+'</b><div class="hint">'+esc(k.code)+' · '+esc(k.group||k.domain)+'</div></td><td>'+kpGovChips(k)+'</td><td>'+(k.owner?esc(k.owner):'<span class="tag err">未指定</span>')+'</td><td><a class="link" data-act="kpOpen" data-id="'+k.id+'">去处理 ›</a></td></tr>').join('')+'</table></div>':'<div class="chk ok"><b>✓</b><span>当前口径下没有治理待办。</span></div>')+'</div>';
+  const gapCard='<div class="card"><h3>待补缺口 <span class="hint">当前口径下 '+gaps.length+' 个点还没完备（缺内容：缺讲解 / 缺题 / 缺演练，缺讲解排前面）</span>'+(gaps.length>8?'<a class="link" data-act="kpGapAll" style="margin:0">查看全部 '+gaps.length+' 条 ›</a>':'')+'</h3>'
     +(gaps.length?'<div class="tw"><table class="t"><tr><th>知识点</th><th>缺什么</th><th>负责人</th><th>操作</th></tr>'+gaps.slice(0,8).map(gapRow).join('')+'</table></div>'
       :'<div class="chk ok"><b>✓</b><span>当前口径下没有缺口。</span></div>')+'</div>';
   const heat='<div class="card"><h3>各领域进展 <span class="hint">点一行进入该领域的知识点</span></h3>'+kpUxGroupTable(ctx)+'</div>'
@@ -226,7 +225,7 @@ kpOverviewNew=function(){
   const stageBody=stages.length?'<div class="tw"><table class="t"><tr><th>业务环节</th><th>知识点数</th><th>已测人次</th><th>未过关人次</th><th>未过关占比</th></tr>'+stages.map(st=>{const x=by[st];const p=x.t?Math.round(x.w/x.t*100):0;return '<tr><td><b>'+esc(st)+'</b></td><td>'+x.n+'</td><td>'+x.t+'</td><td>'+x.w+'</td><td><span class="tag '+(p>=50?'err':p?'warn':'ok')+'">'+p+'%</span></td></tr>'}).join('')+'</table></div><div class="hint" style="margin-top:6px">只用于定位和对照，不作因果结论；样本量与对照批在真实接入后由效果页给出。</div>':uxEmpty({title:'还没有可对照的知识点'});
   const fold=(t,h,b)=>'<details class="card ux-fold"><summary>'+t+(h?' <span class="hint">'+h+'</span>':'')+'</summary><div class="ux-fold-b">'+b+'</div></details>';
   const check=fold('数据校验','管理员用',(val.errors?'<div class="ux-inline warn">'+val.errorList.slice(0,8).map(esc).join('<br>')+'</div>':'<div class="chk ok"><b>✓</b><span>标准库结构校验通过（'+val.total+' 条）。</span></div>')+'<div class="hint">结构错误 '+val.errors+' 个；另有 '+val.warns+' 条缺口提示，来自上面的「待补缺口」，不是系统故障。</div>');
-  return bar+caliber+strip+sub+gapCard+heat+fold('业务环节对照','按主要业务环节汇总学员未过关情况',stageBody)+check;
+  return bar+caliber+strip+sub+gapCard+govCard+heat+fold('业务环节对照','按主要业务环节汇总学员未过关情况',stageBody)+check;
 };
 A.kpOvPh=el=>{const f=UI.sel.kpOv||(UI.sel.kpOv={});f.placeholder=el.dataset.v==='include'?'include':'exclude';render()};
 

@@ -445,7 +445,7 @@ function kpV12ListMatch(k,f){
   if(f.lv==='只看有缺口'&&h.level!=='err')return false;
   if(f.lv==='只看待补'&&h.level!=='warn')return false;
   if(f.lv==='只看完备'&&h.level!=='ok')return false;
-  if(f.lv==='未完备'&&kpGapList(k,h).length===0&&!h.pending)return false;
+  if(f.lv==='未完备'&&kpGapList(k,h).length===0)return false;
   if(f.view==='mine'&&k.owner!==meShort())return false;
   if(f.view==='p0gap'&&!(k.pri==='P0'&&h.cells.exp.s!=='ok'))return false;
   if(f.view==='assess'&&h.cells.spec.s==='ok')return false;
@@ -779,7 +779,9 @@ function v23MasteryStatus(mid,kid){
   const days=(kpV12Assess(k).validityDays||180);
   const validUntil=addDays((last&&last.ts)||o.at||today,days);
   const status=o.v<70?'未过关':(today<=validUntil?'有效':'待确认');
-  return {v:o.v,status,validUntil};
+  const obs=typeof kpLatestObs==='function'?kpLatestObs(k,[mid]):null;
+  const gate=obs&&obs.grade==='未完成'?'FAILED_PRACTICE':obs&&obs.grade==='提示后完成'?'NEEDS_CONSOLIDATION':'';
+  return {v:o.v,status,validUntil,gate};
 }
 kpMasteryCard=function(k){
   const rs=Object.keys(S.mastery||{}).map(mid=>({mid,m:(S.mastery[mid]||{})[k.id],st:v23MasteryStatus(mid,k.id)})).filter(x=>x.m&&x.m.v!=null);
@@ -788,7 +790,8 @@ kpMasteryCard=function(k){
   const valid=rs.filter(x=>x.st&&x.st.status==='有效').length;
   const pending=rs.filter(x=>x.st&&x.st.status==='待确认').length;
   const weak=rs.filter(x=>x.m.v<70).length;
-  return '<div class="card"><h3>学员掌握度 <span class="hint">只算核心测评题 / 过关演练；巩固练习不计入</span></h3>'+(kpV12AnchorQn(k)||kpV12AnchorDrillN(k)?'':'<div class="ux-inline warn">这个知识点还没有已定稿的核心测评题和过关演练，下面是演示种子数据，不是真实作答结果。</div>')+'<div class="grid g4"><div class="stat"><div class="l">已测人数</div><div class="n">'+rs.length+'</div></div><div class="stat"><div class="l">平均掌握度</div><div class="n">'+avg+'</div></div><div class="stat"><div class="l">未过关</div><div class="n" style="color:'+(weak?'#e5484d':'#12a36b')+'">'+weak+'</div></div><div class="stat"><div class="l">有效 / 待确认</div><div class="n">'+valid+' / '+pending+'</div></div></div><div class="hint" style="margin-top:8px">有效掌握率 = '+valid+' / '+rs.length+'（'+(rs.length?Math.round(valid/rs.length*100):0)+'%）；过期成绩降为“待确认”，不计入有效。</div></div>';
+  const ruleRows=rs.slice(0,6).map(x=>{const g=x.st&&x.st.gate;const labels=typeof kpMasteryGate==='function'?kpMasteryGate(x.mid,k,x.m.v,v23MasteryParts(x.mid,k.id),S.cfg).labels:[];if(!g&&!labels.length)return '';const head=g==='FAILED_PRACTICE'?'现场实操未完成（一票否决）':g==='NEEDS_CONSOLIDATION'?'现场实操提示后完成（上限 75）':'';return '<div class="hint" style="margin-top:2px"><b>'+esc(x.mid)+'</b> · '+esc(head||labels[0])+'</div>'}).join('');
+  return '<div class="card"><h3>学员掌握度 <span class="hint" title="只算核心测评题 / 过关演练；巩固练习不计入">只算核心测评题 / 过关演练；巩固练习不计入</span></h3>'+(kpV12AnchorQn(k)||kpV12AnchorDrillN(k)?'':'<div class="ux-inline warn">这个知识点还没有已定稿的核心测评题和过关演练，下面是演示种子数据，不是真实作答结果。</div>')+'<div class="grid g4"><div class="stat"><div class="l">已测人数</div><div class="n">'+rs.length+'</div></div><div class="stat"><div class="l">平均掌握度</div><div class="n">'+avg+'</div></div><div class="stat"><div class="l">未过关</div><div class="n" style="color:'+(weak?'#e5484d':'#12a36b')+'">'+weak+'</div></div><div class="stat"><div class="l">有效 / 待确认</div><div class="n">'+valid+' / '+pending+'</div></div></div>'+ruleRows+'<div class="hint" style="margin-top:8px">有效掌握率 = '+valid+' / '+rs.length+'（'+(rs.length?Math.round(valid/rs.length*100):0)+'%）；过期成绩降为“待确认”，不计入有效。命中封顶规则时，分数锁在规则上限；示例只列前 6 人。</div></div>';
 };
 
 /* ---------- 后台：补学进度 ---------- */

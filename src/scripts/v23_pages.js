@@ -158,7 +158,7 @@ function pgStudent(){
    +'<div class="grid g2"><div class="card"><h3>证据流水 <span class="hint">共 '+evList.length+' 条,每类来源取最近 4 条</span></h3>'
      +'<div class="tw" style="max-height:300px;overflow:auto"><table class="t"><tr><th>来源</th><th>知识点</th><th>得分</th><th>样本</th><th>时间</th></tr>'
      +v23EvShow(evList).map(e=>'<tr><td><span class="tag '+(e.s==='behavior'?'pri':'')+'">'+srcName[e.s]+'</span></td><td>'+esc((kp(e.kid)||{}).name||'')+'</td><td>'+e.score+'</td><td>'+e.n+'</td><td class="hint">'+e.ts+'</td></tr>').join('')+'</table></div>'
-     +'<div class="hint" style="margin-top:6px">掌握度按来源权重合成;自评默认权重 0,只做展示。</div></div>'
+     +'<div class="hint" style="margin-top:6px">掌握度按来源权重合成;自评默认权重 0,只做展示。命中封顶规则时,数值会锁在规则上限,悬停得分可看规则标签。</div></div>'
    +'<div class="card"><h3>错题 <span class="hint">未关闭 '+mo.filter(m=>m.status!=='closed').length+' 条</span></h3>'
      +(mo.length?'<div class="tw" style="max-height:300px;overflow:auto"><table class="t"><tr><th>知识点</th><th>类型</th><th>次数</th><th>状态</th></tr>'
      +mo.slice(0,14).map(m=>'<tr><td>'+esc((kp(m.kp)||{}).name||'')+'</td><td>'+m.type+'</td><td>'+m.count+'</td><td>'+('<span class="tag '+(m.status==='closed'?'ok':m.status==='recurred'?'err':'warn')+'">'+({open:'未处理',improving:'改善中',closed:'已关闭',recurred:'关闭后复发'}[m.status])+'</span>')+'</td></tr>').join('')+'</table></div>':'<div class="chk ok"><b>✓</b><span>没有错题</span></div>')
@@ -383,7 +383,7 @@ A.tnFix=()=>{
   if(typeof canConfigure==='function'&&!canConfigure())return toast('仅总部培训部可调整评价口径','err');
   const last=Math.max(...S.cfgV.map(v=>v.ver));
   const oldW=Object.assign({},S.cfg.srcW);
-  const newW={quiz:.30,drill:.40,behavior:.20,coach:.10,self:0};
+  const newW={quiz:.40,drill:.45,behavior:.05,coach:.10,self:0};
   /* 影响预估:用新权重重算全体就绪度,与现值比较 */
   const before=S.lrn.map(l=>({mid:l.mid,name:l.name,v:(v23Readiness(l.mid,l.tier)||{}).val}));
   const cfg2=Object.assign({},S.cfg,{srcW:newW});
@@ -392,7 +392,7 @@ A.tnFix=()=>{
   before.forEach((b,i)=>{const a=after[i];if(b.v!=null&&a.v!=null){if(a.v>b.v)up++;else if(a.v<b.v)down++;
     const bt=(lrnOf(b.mid)||{}).tier,bp=v23Readiness(b.mid,bt).ach>=v23Goal(bt).pass,ap=a.ach!=null&&a.ach>=v23Goal(bt).pass;if(bp&&!ap)flip++}});
   const body='<div class="hint" style="line-height:1.9">诊断命中「第 ③ 层 练习与实战脱节」。建议同时调整三处:<br>'
-   +'① <b>来源权重</b>:演练 .25 → .40、实战行为 .30 → .20、测评 .35 → .30<br>'
+   +'① <b>来源权重</b>:演练 .40 → .45、实战行为 .10 → .05，测评 .40、带教评价 .10、自评 0 保持冻结口径<br>'
    +'② <b>学习包模板</b>:新增「顾虑解除专项」(学 → 演练 ×2 → 练题 → 复测)<br>'
    +'③ <b>下发对象</b>:新人训试点批已参训的 '+v23NewL('试点批').filter(l=>l.train).length+' 人(画像「顾虑解除」项)</div>'
    +'<div class="card" style="background:#fafbfc;margin:12px 0 0"><h3 style="font-size:14px">影响预估(用新权重重算全体,不是写死)</h3>'
@@ -407,7 +407,7 @@ A.tnFix=()=>{
 A.tnFixDo=()=>{
   if(typeof canConfigure==='function'&&!canConfigure())return toast('仅总部培训部可调整评价口径','err');
   const last=Math.max(...S.cfgV.map(v=>v.ver));const nv=last+1;
-  const newW={quiz:.30,drill:.40,behavior:.20,coach:.10,self:0};
+  const newW={quiz:.40,drill:.45,behavior:.05,coach:.10,self:0};
   const oldW=Object.assign({},S.cfg.srcW);
   S.cfg.srcW=newW;
   S.cfgV.filter(v=>v.status==='观察中').forEach(v=>v.status='已生效');
@@ -628,7 +628,7 @@ function cfgEval(){
   const tot=Object.values(W).reduce((a,b)=>a+b,0);
   const fld=(k,label,val,hint,step,attr)=>'<div class="fld"><label>'+label+'</label><input type="number" step="'+(step||1)+'" id="ce_'+k+'" value="'+val+'" '+(attr||'')+' data-wc="ceChange"><div class="fh">'+hint+'</div></div>';
   return srcBar('评价口径 = <b>所有可调杠杆</b>。每次保存会<b>先给影响预估</b>(用新值重算全体就绪度),再生成配置版本。这是"效果不理想时能改"的入口。')
-   +'<div class="card"><h3>① 来源权重 <span class="hint">五类证据按权重合成掌握度;缺失的来源不参与(自动归一);自评默认 0</span></h3>'
+   +'<div class="card"><h3>① 来源权重 <span class="hint">强证据=测评/演练/现场实操；弱证据=行为/带教评价/自评。无强证据封顶 59，卖点/技能/流程缺测评或演练封顶 69</span></h3>'
    +'<div class="fgrid">'+[['quiz','测评(题)',W.quiz],['drill','演练',W.drill],['behavior','实战行为(语料)',W.behavior],['coach','人工评价',W.coach],['self','自评',W.self]].map(x=>fld('w_'+x[0],x[1],x[2],'占比 0–1',.05,'min="0" max="1"')).join('')+'</div>'
    +'<div class="hint">合计 <b style="color:'+(Math.abs(tot-1)<0.001?'#0b7a50':'#a15c00')+'">'+tot.toFixed(2)+'</b>(不强制 = 1,系统按实际参与来源归一)</div></div>'
    +'<div class="card"><h3>② 掌握度参数</h3><div class="fgrid">'

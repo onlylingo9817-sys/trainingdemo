@@ -466,24 +466,28 @@ function behScore(mid,kid,weeks){
 }
 /* 合成掌握度:各来源按权重加权;缺失来源不参与(权重重新归一),但自评默认 0 权重 */
 function v23Mastery(mid,kid,cfg){
-  const c=cfg||S.cfg;const parts=[];const W=c.srcW;
+  const k0=(typeof kp==='function'?kp(kid):null)||{};
+  const c=typeof kpMasteryCfg==='function'?kpMasteryCfg(k0,cfg):(cfg||S.cfg);const parts=[];const W=c.srcW;
   const g=(s)=>{const o=((S.ev[s]||{})[mid]||{})[kid];return o&&o.n?o:null};
   const q=g('q'),dr=g('dr'),co=g('co'),se=g('se'),b=behScore(mid,kid,c.behWin);
-  if(q&&W.quiz>0)parts.push([W.quiz,q.score]);
-  if(dr&&W.drill>0)parts.push([W.drill,dr.score]);
-  if(b&&W.behavior>0)parts.push([W.behavior,b.score]);
-  if(co&&W.coach>0)parts.push([W.coach,co.score]);
-  if(se&&W.self>0)parts.push([W.self,se.score]);
+  /* 返回值保留原来的 [权重, 分数] 结构，供旧调用方兼容；另挂 k/source 给判定层识别强弱证据 */
+  if(q&&W.quiz>0)parts.push(Object.assign([W.quiz,q.score],{k:'quiz',score:q.score}));
+  if(dr&&W.drill>0)parts.push(Object.assign([W.drill,dr.score],{k:'drill',score:dr.score}));
+  if(b&&W.behavior>0)parts.push(Object.assign([W.behavior,b.score],{k:'behavior',score:b.score}));
+  if(co&&W.coach>0)parts.push(Object.assign([W.coach,co.score],{k:'coach',score:co.score}));
+  if(se&&W.self>0)parts.push(Object.assign([W.self,se.score],{k:'self',score:se.score}));
   if(!parts.length)return null;
   const sw=parts.reduce((a,x)=>a+x[0],0);
   let v=parts.reduce((a,x)=>a+x[0]*x[1],0)/sw;
   /* 证据条数少 → 向 50 收缩(参数可配) */
   const nParts=parts.length;
   if(nParts<2)v=v*c.shrinkA+50*c.shrinkB;
+  if(typeof kpMasteryGate==='function'){const gate=kpMasteryGate(mid,k0,v,parts,c);return gate.v}
   return Math.round(Math.max(0,Math.min(100,v)));
 }
 function v23MasteryParts(mid,kid){
-  const c=S.cfg;const W=c.srcW;const out=[];
+  const k0=(typeof kp==='function'?kp(kid):null)||{};
+  const c=typeof kpMasteryCfg==='function'?kpMasteryCfg(k0,S.cfg):S.cfg;const W=c.srcW;const out=[];
   const g=(s)=>{const o=((S.ev[s]||{})[mid]||{})[kid];return o&&o.n?o:null};
   const b=behScore(mid,kid,c.behWin);
   [['quiz',g('q')],['drill',g('dr')],['behavior',b],['coach',g('co')],['self',g('se')]].forEach(([k,o])=>{
@@ -564,7 +568,7 @@ function cfgFlat(c){
 }
 function v23CfgVersions(){
   const base=JSON.parse(JSON.stringify(S.cfg));
-  S.cfgV=[{ver:1,ts:addDays(today,-56)+' 10:20',by:'总部培训部 刘翔',status:'已生效',note:'起步口径:测评 .35 / 演练 .25 / 行为 .30 / 人工 .10',diff:[],snap:cfgFlat(base),raw:JSON.parse(JSON.stringify(base))}];
+  S.cfgV=[{ver:1,ts:addDays(today,-56)+' 10:20',by:'总部培训部 刘翔',status:'已生效',note:'起步口径:测评 .40 / 演练 .40 / 行为 .10 / 带教评价 .10 / 自评 0',diff:[],snap:cfgFlat(base),raw:JSON.parse(JSON.stringify(base))}];
   S.v2seen=false;
   return S.cfgV;
 }

@@ -1,7 +1,7 @@
 /* ========== 内容中心(生产侧):沿用现有「内容管理」的表单与字段;内容状态与上架状态分开 ==========
    内容状态:草稿 → 审核中 → 已定稿(可归档);上架状态(零售通发布):未上架 / 待上架 / 已上架 / 已下架 */
 const KINDS=['话术','课程'];
-const CTYPES=['图文','视频','PDF','外部链接'];
+const CTYPES=['图文','视频','PDF','外部链接','HTML课程'];
 const CSTATE=['草稿','审核中','已定稿','已归档'];
 const PSTATE=['未上架','待上架','已上架','已下架'];
 const CATS=['知识库','销售技巧','产品知识','政策竞品'];
@@ -59,6 +59,7 @@ function cEnsure(c){
   if(!c.cover)c.cover='默认封面.png';if(!c.tags)c.tags=[];if(c.authority===undefined)c.authority=0;if(!c.lecturer)c.lecturer=LECTURERS[0];if(c.enabled===undefined)c.enabled=1;
   if(!c.views)c.views=(c.up||0)*7+hsh(c.id)%40;
   if(!c.vers)c.vers=c.st==='已定稿'?[{v:c.ver,t:c.created||today,who:c.creator||'',note:c.orig?'学堂现有内容并入':'审核通过',snap:snapOf(c)}]:[];
+  if(c.html&&c.body&&!c.body.htmlCourse){c.body.htmlCourse=true;c.body.plain=c.body.plain||htmlCourseText(htmlCoursePlain(c.html));c.body.sourceText=c.body.sourceText||c.body.plain}
   return c}
 const qIn=o=>Object.assign({lecturer:LECTURERS[0],cover:'导入默认封面.png',chan:['汽车销售'],link:''},o);
 function qcheck(o){
@@ -71,6 +72,7 @@ function qcheck(o){
   if(type==='视频'&&!(o.assets||[]).some(a=>a.kind==='视频'))hard.push('请上传视频文件(mp4 / mov)');
   if(type==='PDF'&&!(o.assets||[]).some(a=>a.kind==='PDF'))hard.push('请上传 PDF 文件');
   if(type==='图文'&&!L.length)hard.push('请输入内容');
+  if(type==='HTML课程'&&!(o.html||'')&&!((o.assets||[]).some(a=>a.kind===HTML_COURSE_KIND)))soft.push('HTML 课程缺少原始文件，只保留纯正文副本');
   if(isPolicy(o)){if(!o.expire)hard.push('政策类内容必须填写有效期');if(!(o.source||'').trim())hard.push('政策类内容必须填写出处(文件名 / 文号 / 链接)')}
   if(kind==='话术'&&!(o.kw||'').trim())hard.push('话术必须有关键词组(用于「关键词开口率」)');
   const txt=L.join(' ');const hit=S.cfg.banned.filter(w=>w&&txt.includes(w));
@@ -190,6 +192,8 @@ A.cView=el=>{closeDlg();UI.cid=el.dataset.id;UI.ctab=DTABS.includes(el.dataset.t
 A.cdtab=el=>{UI.ctab=el.dataset.v;render()};
 function cBodyHtml(c,snap){
   const b=snap?snap.body:(c.body||{});const kw=snap?snap.kw:c.kw;
+  if(b.htmlCourse&&snap&&!c.html&&b.plain)return '<div class="card"><h3>入库纯正文 <span class="hint">历史版本未保存 HTML 原文件</span></h3><div class="htmlc-plain" style="max-height:360px">'+esc(b.plain)+'</div></div>';
+  if(b.htmlCourse&&c.html)return '<div class="htmlc-body">'+(b.plain?'<div class="card" style="margin-bottom:10px"><h3>入库纯正文 <span class="hint">去脚本 / 去标签，供检索与知识点建议</span></h3><div class="htmlc-plain" style="max-height:150px">'+esc(b.plain)+'</div></div>':'')+htmlCourseFrame(c.html,{height:560,title:c.title})+'</div>';
   if(c.kind==='话术'&&b.spin)return '<div class="cb-scene"><span>使用场景</span>'+esc(b.scene||'-')+'</div>'+spinHtml(b.spin)+'<div class="cb-kw"><span>关键词组</span>'+String(kw||'').split(/[,，、]\s*/).filter(Boolean).map(x=>'<i>'+esc(x)+'</i>').join('')+'</div>';
   if(c.kind==='话术')return '<dl class="kv"><dt>使用场景</dt><dd>'+esc(b.scene||'-')+'</dd><dt>话术</dt><dd>'+spl(b.lines).map((x,i)=>'<div>'+(i+1)+'. '+esc(x)+'</div>').join('')+'</dd><dt>关键词组</dt><dd>'+esc(kw||'-')+'</dd></dl>';
   return '<dl class="kv"><dt>'+((snap?snap.type:c.type)==='图文'?'内容':'课程简介')+'</dt><dd>'+spl(b.outline).map(x=>'<div>'+esc(x)+'</div>').join('')+'</dd></dl>'}
@@ -214,12 +218,14 @@ function cActions(c){
   return h}
 function pgContentDetail(){
   cSweep();const c=content(UI.cid);if(!c||!visC(c)){UI.page='content';return pgContent()}
+  if(c.html&&c.body&&!c.body.htmlCourse){c.body.htmlCourse=true;c.body.plain=c.body.plain||htmlCourseText(htmlCoursePlain(c.html));c.body.sourceText=c.body.sourceText||c.body.plain}
   const tab=DTABS.includes(UI.ctab)?UI.ctab:'内容';const u=usedBy(c.id);const tp=c.topic&&topic(c.topic);const qc=qcheck(c);
   const es=expState(c);const ad=aiAdopt(c);const fp=fbOf(c.id).filter(f=>f.st==='待处理');let main='';
   let side='';
   if(tab==='内容'){
-    const assets=(c.assets||[]).length?'<div class="card"><h3>附件素材 <span class="hint">'+c.assets.length+' 个</span></h3><table class="t">'+c.assets.map(a=>'<tr><td>'+esc(a.name)+'</td><td><span class="tag">'+a.kind+'</span>'+(FMT_NEW.includes(a.kind)?' <span class="tag warn">需学堂新增上传</span>':'')+'</td><td>'+esc(a.size||'-')+'</td><td class="hint">'+esc(a.note||'')+'</td></tr>').join('')+'</table></div>':'';
-    main=(typeof rvPanel==='function'?rvPanel('content',c.id):'')+'<div class="card cbody"><div class="cbody-h"><h3>正文'+(c.kind==='话术'&&c.body&&c.body.spin?' <span class="tag blue">SPIN 话术</span>':'')+'</h3><div class="cbody-a">'+(c.kind==='话术'?'<button class="btn sm" data-act="cCopyTxt" data-id="'+c.id+'">复制话术</button>':'')+'<button class="btn sm" data-act="cPvRn" data-id="'+c.id+'">零售通效果</button></div></div>'+cBodyHtml(c)+'</div>'+assets+(typeof kpCoursePickCard==='function'&&(c.kind==='课程'||c.kind==='话术')?kpCoursePickCard(c):'');
+    const assets=(c.assets||[]).length?'<div class="card"><h3>附件素材 <span class="hint">'+c.assets.length+' 个</span></h3><table class="t">'+c.assets.map(a=>'<tr><td>'+esc(a.name)+'</td><td><span class="tag">'+a.kind+'</span>'+(a.kind===HTML_COURSE_KIND?' <span class="htmlc-badge">沙箱运行</span>':'')+(FMT_NEW.includes(a.kind)?' <span class="tag warn">需学堂新增上传</span>':'')+'</td><td>'+esc(a.size||'-')+'</td><td class="hint">'+esc(a.note||'')+'</td></tr>').join('')+'</table></div>':'';
+    const htmlBadge=c.body&&c.body.htmlCourse?' <span class="tag blue">HTML 互动课程</span>':'';
+    main=(typeof rvPanel==='function'?rvPanel('content',c.id):'')+'<div class="card cbody"><div class="cbody-h"><h3>正文'+htmlBadge+(c.kind==='话术'&&c.body&&c.body.spin?' <span class="tag blue">SPIN 话术</span>':'')+'</h3><div class="cbody-a">'+(c.body&&c.body.htmlCourse?'<button class="btn sm" data-act="cHtmlPreview" data-id="'+c.id+'">全屏沙箱预览</button> ':'')+(c.kind==='话术'?'<button class="btn sm" data-act="cCopyTxt" data-id="'+c.id+'">复制话术</button>':'')+'<button class="btn sm" data-act="cPvRn" data-id="'+c.id+'">零售通效果</button></div></div>'+cBodyHtml(c)+'</div>'+assets+(typeof kpCoursePickCard==='function'&&(c.kind==='课程'||c.kind==='话术')?kpCoursePickCard(c):'');
     const fbn=fp.length;
     const mini=(l,v,h)=>'<div class="mini"><div class="l">'+l+'</div><div class="v">'+v+'</div>'+(h?'<div class="h">'+h+'</div>':'')+'</div>';
     side='<div class="card sd"><h3>基本信息</h3><dl class="kv sm"><dt>内容性质</dt><dd>'+kindTag(c.kind)+' '+esc(c.type)+'</dd>'
@@ -272,8 +278,9 @@ function pgContentDetail(){
    +(tab==='内容'?'<div class="dgrid"><div class="dmain">'+main+'</div><div class="dside">'+side+'</div></div>':main)
    +'<div class="card"><h3>操作记录 <span class="hint">共 '+c.hist.length+' 条</span></h3>'+(c.hist.length?c.hist.slice(0,8).map(x=>'<div style="padding:4px 0;border-top:1px solid #f2f3f5;font-size:13px"><span class="hint">'+x.t+'</span> <b>'+esc(cShort(x.who))+'</b> '+esc(x.act)+(x.note?'<span class="hint"> · '+esc(x.note)+'</span>':'')+'</div>').join(''):'<div class="hint">学堂现有内容,无本系统记录</div>')+'</div>'}
 A.cNav=el=>{const lst=S.contents.filter(visC);const i=lst.findIndex(x=>x.id===UI.cid)+ +el.dataset.d;if(i<0||i>=lst.length)return;UI.cid=lst[i].id;render();$('#main').scrollTop=0};
-A.cCopyTxt=el=>{const c=content(el.dataset.id);const b=c.body||{};const t=c.kind==='话术'&&b.spin?c.title+'\n'+spinPlain(b.spin):c.title+'\n'+bodyLines(c.kind,b).join('\n');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).catch(()=>{});toast('已复制话术正文(纯文本,去掉了加亮标记),可直接粘贴到微信 / 笔记','ok')};
-A.cPvRn=el=>{const c=content(el.dataset.id);openDlg('零售通阅读效果(示意)','<div class="phone-pv" style="max-width:360px;margin:0 auto"><div class="pv-nav">学堂 › 学习专区 › '+esc(c.cat)+'</div><div style="font-weight:650;margin-bottom:8px">'+esc(c.title)+'</div><div style="background:#fff;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.75">'+rnBody(c.kind,c.body)+'</div></div><div class="hint" style="margin-top:8px;text-align:center">一线在手机上看到的样子:S / P / I / N 分段着色,黄色加亮保留</div>','<button class="btn" data-act="close">关闭</button>')};
+A.cCopyTxt=el=>{const c=content(el.dataset.id);const b=c.body||{};const t=c.kind==='话术'&&b.spin?c.title+'\n'+spinPlain(b.spin):c.title+'\n'+(b.plain||bodyLines(c.kind,b).join('\n'));if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).catch(()=>{});toast('已复制纯正文(去掉了加亮标记和 HTML 标签),可直接粘贴到微信 / 笔记','ok')};
+A.cHtmlPreview=el=>{const c=content(el.dataset.id);if(!c||!c.html)return toast('找不到 HTML 原文件','err');htmlCoursePreviewDialog(c.title+' · 沙箱预览',c.html,'预览保留页内交互，但无法读取后台、不能联网；知识库另有纯正文副本，可复制检索。')};
+A.cPvRn=el=>{const c=content(el.dataset.id);const html=c.body&&c.body.htmlCourse&&c.html;openDlg('零售通阅读效果(示意)','<div class="phone-pv" style="max-width:360px;margin:0 auto"><div class="pv-nav">学堂 › 学习专区 › '+esc(c.cat)+'</div><div style="font-weight:650;margin-bottom:8px">'+esc(c.title)+'</div>'+(html?'<div class="rn-html">'+htmlCourseFrame(c.html,{height:460,title:c.title})+'</div>':'<div style="background:#fff;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.75">'+rnBody(c.kind,c.body)+'</div>')+'</div><div class="hint" style="margin-top:8px;text-align:center">'+(html?'一线在手机上看到的样子:HTML 课程在沙箱中运行；原文件与纯正文分别入库':'一线在手机上看到的样子:S / P / I / N 分段着色,黄色加亮保留')+'</div>','<button class="btn" data-act="close">关闭</button>')};
 A.cVerView=el=>{const c=content(el.dataset.id);const v=c.vers.find(x=>x.v===+el.dataset.v);openDlg(c.title+' · v'+v.v+(v.v===c.ver?'(当前)':'(历史版本)'),cBodyHtml(c,v.snap)+'<div class="hint" style="margin-top:8px">'+v.t+' · '+esc(cShort(v.who))+' · '+esc(v.note||'')+'</div>','<button class="btn" data-act="close">关闭</button>',true)};
 
 /* ---------- 状态流转:内容 ---------- */

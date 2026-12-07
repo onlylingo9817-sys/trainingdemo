@@ -80,7 +80,7 @@ A.tnFixDo();
 CK('生成 v2 且状态=观察中',S.cfgV.length===2&&S.cfgV[1].status==='观察中');
 CK('v2 差异里包含来源权重与学习包',S.cfgV[1].diff.some(d=>/演练/.test(d[0]))&&S.cfgV[1].diff.some(d=>/学习包/.test(d[0])));
 CK('新增「顾虑解除专项」模板与实例',S.packTpl.some(t=>t.id==='PT4')&&S.packs.some(p=>p.tpl==='PT4'));
-CK('配置已改为新权重',S.cfg.srcW.drill===0.4);
+CK('配置已改为新权重',S.cfg.srcW.drill===0.45&&S.cfg.srcW.behavior===0.05);
 const r2=readAll();CK('就绪度已按新口径重算',r2!==r0);
 UI.tab.tune='前后对比';render();
 const t=tx();CK('前后对比:展示生效前后 + 对照批 + 双重差分',/生效前/.test(t)&&/生效后/.test(t)&&/对照/.test(t)&&/双重差分/.test(t));

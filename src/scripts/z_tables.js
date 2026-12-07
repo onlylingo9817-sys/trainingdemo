@@ -130,23 +130,21 @@ function cListU(V){
     +so('st','状态',['草稿','审核中','已定稿','已停用','已归档'])
     +so('pub','上架',PSTATE)+so('car','适用车型',['通用车型'].concat(V23_CAR_LEAVES))
     +(zone==='q'||zone==='d'?'<div class="fi2"><label>'+(zone==='q'?'来源或选用课程':'来源或选用课程')+'</label><select data-wc="cqset" data-k="course"><option value="">全部</option>'+S.contents.filter(c=>c.kind==='课程'||c.kind==='话术').map(c=>'<option value="'+c.id+'" '+(q.course===c.id?'selected':'')+'>'+esc((c.title||'').slice(0,22))+'</option>').join('')+'</select></div>':'')
-    +'<div class="fi2" style="align-self:end"><button class="btn pri sm" data-act="cqSearch">查询</button> <button class="btn sm" data-act="cqReset">重置</button></div></div></div>';
-  const sortSel='<div class="fi2"><label>排序</label><select data-wc="cqs2">'
-    +[['updated:desc','最近更新'],['use:desc','引用次数多'],['down:desc','点踩率高'],['expire:asc','最快到期']].map(x=>'<option value="'+x[0]+'" '+((UI.sel.cqs2||'updated:desc')===x[0]?'selected':'')+'>'+x[1]+'</option>').join('')+'</select></div>';
-  const tool='<div class="ux-toolbar">'+zoneBar+viewBar+'<span style="flex:1"></span>'+sortSel
-    +'<span class="hint">共 '+rows.length+' 条</span>'
-    +(zone==='q'||zone==='d'?'<button class="btn sm" data-act="cSelZone">全选这 '+rows.length+' 条</button>':'')
-    +'<div class="fi2"><label>每页</label><select data-wc="casize">'+[20,50,100].map(n=>'<option '+(pg.size===n?'selected':'')+'>'+n+'</option>').join('')+'</select></div>'
+    +'<div class="fi2 fi2-btns"><button class="btn pri sm" data-act="cqSearch">查询</button><button class="btn sm" data-act="cqReset">重置</button></div></div></div>';
+  const sortSel='<label>排序<select data-wc="cqs2">'
+    +[['updated:desc','最近更新'],['use:desc','引用次数多'],['down:desc','点踩率高'],['expire:asc','最快到期']].map(x=>'<option value="'+x[0]+'" '+((UI.sel.cqs2||'updated:desc')===x[0]?'selected':'')+'>'+x[1]+'</option>').join('')+'</select></label>';
+  const sizeSel='<label>每页<select data-wc="casize">'+[20,50,100].map(n=>'<option '+(pg.size===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label>';
+  const tool='<div class="c-toolbar"><div class="c-tool-row">'+zoneBar+'<div class="c-tool-meta"><span class="hint">共 '+rows.length+' 条</span>'+sortSel+sizeSel
     +lstCsvBtn(['性质','ID','标题','知识点','适用车型','状态','上架','使用','负责人'],[['性质','ID','标题','知识点','适用车型','状态','上架','使用','负责人']].concat(rows.map(r=>[r.k,r.id,r.title,(r.kp||[]).map(id=>(kp(id)||{}).name||'').join('、'),(r.car||[]).join('、'),r.st,r.pub||'',r.use||0,r.who||''])),'内容清单')
-    +'</div>';
+    +'</div></div><div class="c-tool-row">'+viewBar+(zone==='q'||zone==='d'?'<button class="btn sm" data-act="cSelZone" style="margin-left:auto">全选这 '+rows.length+' 条</button>':'')+'</div></div>';
   const batch=picked.length?'<div class="lst-batch"><b>已选 '+picked.length+' 条</b>'
     +(zone==='c'?'<button class="btn sm" data-act="cBulkSubmit">批量提交审核</button>':'')
     +(zone==='q'?'<button class="btn sm" data-act="cBulkQRole" data-role="锚题">设为核心测评</button><button class="btn sm" data-act="cBulkQRole" data-role="练习题">改为巩固练习</button>':'')
     +(zone==='q'||zone==='d'?'<select id="c_pick_course"><option value="">加入课程选用…</option>'+S.contents.filter(c=>c.kind==='课程'||c.kind==='话术').map(c=>'<option value="'+c.id+'">'+esc((c.title||'').slice(0,18))+'</option>').join('')+'</select><button class="btn sm pri" data-act="cBulkPickCourse">加入选用</button>':'')
     +'<button class="btn sm" data-act="lstSelClear" data-k="call">清空选择</button></div>':'';
   const narrow=(typeof window!=='undefined')&&window.innerWidth<1100;/* 窄屏：让出「引用·使用 / 负责人」两列，保证标题与状态不被挤没 */
-  const cols=narrow?[36,0,110,86,160,72]:[36,0,116,92,140,96,70,72];
-  const head='<tr><th style="width:36px"><input type="checkbox" data-act="lstSelAll" data-k="call" data-ids="'+esc(JSON.stringify(pg.rows.map(r=>r.id)))+'" '+(pg.rows.length&&pg.rows.every(r=>picked.includes(r.id))?'checked':'')+'></th>'
+  const cols=narrow?[42,0,124,104,156,64]:[42,0,136,116,144,96,72,64];
+  const head='<tr><th style="width:42px"><input type="checkbox" data-act="lstSelAll" data-k="call" data-ids="'+esc(JSON.stringify(pg.rows.map(r=>r.id)))+'" '+(pg.rows.length&&pg.rows.every(r=>picked.includes(r.id))?'checked':'')+'></th>'
     +'<th>内容 / 性质</th><th>知识点</th><th>适用车型</th><th>状态 · 上架</th>'+(narrow?'':'<th>引用·使用</th><th>负责人</th>')+'<th>操作</th></tr>';
   const row=r=>{
     const act=r.k==='题'?['qOpen','编辑']:r.k==='演练'?['drOpen','编辑']:['cView','查看'];

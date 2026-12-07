@@ -26,17 +26,17 @@ CK('全部车型+全部优先级下零售顾问只有交付、带教两个领域
 UI.sel.kpOv.role='交付顾问';render();
 CK('切到交付顾问后交付服务领域有数',kpUxGroupRows(UI.sel.kpOv).find(r=>r.g==='交付服务').n>0);
 UI.sel.kpOv={role:'零售顾问',car:'SU7 Pro',batch:'B3-后续',pri:'P0'};
-/* 知识图谱 */
-UI.tab.catalog='知识图谱';UI.sel.kgView='overview';UI.sel.kgScope='all';UI.sel.kgDim='全部';UI.sel.kgQ='';render();
-CK('图谱节点数等于 49',document.querySelectorAll('.kg-node').length===49);
-const legend=[...document.querySelectorAll('.kg-legend span')].map(x=>x.textContent.trim()).filter(x=>x&&!/越大/.test(x));
+/* 知识图谱（新画布；交互细节见 t56a） */
+UI.tab.catalog='知识图谱';UI.sel.kgView='overview';UI.sel.kgScope='all';UI.sel.kgDim='全部';UI.sel.kgQ='';UI.sel.kgx=null;render();
+CK('图谱节点数等于 49',document.querySelectorAll('.kgx-n').length===49);
+const legend=[...document.querySelectorAll('.kgx-legend .kgx-lg[data-g]')].map(x=>x.querySelector('i')?x.childNodes[1].textContent.trim():x.textContent.trim());
 CK('图例是 8 个领域',legend.join('/')===order.join('/'),legend.join('/'));
-CK('图谱不再用旧能力维度图例',!/探需|试乘试驾|带人辅导/.test(document.querySelector('.kg-legend').innerText));
+CK('图谱不再用旧能力维度图例',!/探需|试乘试驾|带人辅导/.test(document.querySelector('.kgx-legend').innerText));
 const E=kgEdgePairs(act);
-CK('关系去重：线条数等于去重后的关系数',document.querySelectorAll('.kg-net line').length===E.length&&E.length===41,document.querySelectorAll('.kg-net line').length+' / '+E.length);
+CK('先学关系去重：41 条，与旧口径一致',E.length===41&&kgxData().edges.filter(e=>e.type==='pre').length===41);
 CK('相关关系不再重复先学关系',E.every(e=>e[2]==='pre'||!E.some(x=>x[2]==='pre'&&[x[0],x[1]].sort().join()===[e[0],e[1]].sort().join())));
-const st=[...document.querySelectorAll('.kg-ov-stats b')].map(x=>+x.textContent);
-CK('统计条：49 点、先学 41、相关 0、孤岛 0',st.join()==='49,41,0,0',st.join());
+const st=[...document.querySelectorAll('.kgx-kpi b')].map(x=>+x[Object.keys(x).length?'textContent':'textContent']);
+CK('统计条：49 点、先学 41',st[0]===49&&st[1]===41,st.join());
 CK('同组节点同色、不同组不同色',new Set(S.kps.filter(k=>k.group==='基础').map(kgColorOf)).size===1&&kgColorOf(kp('XM-B01'))!==kgColorOf(kp('XM-P01')));
 A.kgPick({dataset:{id:'XM-P06'}});
 const cols=[...document.querySelectorAll('.kg-col')].map(c=>c.querySelectorAll('.kg-card').length);
@@ -48,9 +48,9 @@ A.kgDim({value:'销售旅程'});
 const opts=[...document.querySelectorAll('[data-wc=kgSkill] option')];
 CK('选领域后聚焦下拉只列该领域',opts.length===12&&kp(UI.sel.kgId||kgFocusId()).group==='销售旅程',opts.length+' 项');
 CK('聚焦下拉带编号',/XM-S01/.test(opts[0].textContent));
-A.kgView({dataset:{v:'overview'}});UI.sel.kgScope='gap';render();
+A.kgView({dataset:{v:'overview'}});A.kgxScope({dataset:{v:'gap'}});
 const gapN=act.filter(k=>kpRowStatus(k).gap).length;
-CK('只突出缺口：非缺口节点淡化，口径同知识点库',document.querySelectorAll('.kg-node.dim').length===act.length-gapN,document.querySelectorAll('.kg-node.dim').length+' / '+(act.length-gapN));
+CK('只看缺口：非缺口节点淡化，口径同知识点库',document.querySelectorAll('.kgx-n.dim').length===act.length-gapN,document.querySelectorAll('.kgx-n.dim').length+' / '+(act.length-gapN));
 const mc=kgMiniCard(kp('XM-P06'),'前置');
 CK('卡片圆点：缺讲解红',/#e5484d/.test(mc)===kpRowStatus(kp('XM-P06')).missTeach);
 CK('页面无 undefined / NaN',!/undefined|NaN/.test(tx()));

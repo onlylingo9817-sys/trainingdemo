@@ -45,7 +45,7 @@ kpV12HasLecture=function(k, includePlaceholder, ctx){
   return (S.contents||[]).some(c=>{
     if(c.kpMap==='待整理')return false;
     if(!(c.kps||[]).includes(k.id))return false;
-    if(!ctx.year&&((c.kpRole&&c.kpRole[k.id])||'主讲解')!=='主讲解')return false;
+    if(((c.kpRole&&c.kpRole[k.id])||'主讲解')!=='主讲解')return false;
     if(typeof isPub==='function'&&!isPub(c))return false;
     if(typeof expState==='function'&&expState(c)==='已过期')return false;
     if(!includePlaceholder&&typeof kpIsPlaceholder==='function'&&kpIsPlaceholder(c))return false;
@@ -87,18 +87,7 @@ kpV12Metrics=function(k,ctx){
   return {inDenom:true,coverage:lecture,teachable:lecture&&!pending,assessable:spec&&!pending,fresh:lecture&&kpV12ReviewOk(k)&&!pending,pending,placeholder:includePh?'include':'exclude'};
 };
 
-/* 知识点库每行的文字：年款没标的单独说明 */
-const __rowStatusV14=kpRowStatus;
-kpRowStatus=function(k){
-  const s=__rowStatusV14(k);const ctx=kpScopeCtx();
-  if(ctx.year){
-    const p=kpPendingYearItems(k);
-    if(s.missTeach&&p.c)s.teach+='（'+p.c+' 条讲解未标年款）';
-    if(s.missQ&&p.q)s.exam+='（'+p.q+' 道题未标年款）';
-    if(s.missD&&p.d)s.drill+='（'+p.d+' 场演练未标年款）';
-  }
-  return s;
-};
+/* kpRowStatus 已收口到 x_kp_v15.js；年份待标说明保留在 kpScopeCell，不再复制判定逻辑。 */
 kpScopeCell=function(k){
   const cars=kpCars(k)||[];
   const uni=cars.indexOf('通用车型')>=0;
@@ -238,7 +227,7 @@ kpOverviewNew=function(){
   const scope='<div class="ux-note">车型按资源的适用车系算（不勾 = 通用）；热力格每个车型单独算，不是同一个数。年款只认已标注的资源：'
     +(ctx.year?'当前看 <b>'+esc(ctx.year)+'</b>，':'当前不限年款，')+'<b>'+n+'</b> 条已归属资源没标年款，按年款看时不计入、也不算真缺。<a class="link" data-act="kpYearOpen">去标年款 ›</a></div>'
     +'<div class="ux-subline"><span>实操观察 <b>'+o.valid+'</b> 条有效 · 合格 <b>'+o.pass+'</b> · 要补学 <b>'+o.gap+'</b>'+(o.ai?' · AI 对话 <b>'+o.ai+'</b> 条不计入':'')+'</span><span class="hint">实操由主管 / 带教现场观察，不能由对话代替</span></div>';
-  html=html.replace('<div class="ux-note">',scope+'<div class="ux-note">');
+  html=html.replace('<div class="ux-note">',()=>scope+'<div class="ux-note">');
   return html;
 };
 /* 总览口径条加年款 */

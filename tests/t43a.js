@@ -51,8 +51,8 @@ A.kpEditRow({dataset:{id:kp('K12').id}});CK('列表可直接进入编辑',UI.pag
 /* 知识图谱必须有独立可见入口，不能被总览覆盖后静默消失 */
 UI.page='catalog';UI.tab.catalog='知识图谱';UI.sel.kgView='overview';render();
 CK('知识图谱独立页签可见',KP_TABS.includes('知识图谱')&&document.querySelector('.tab.on').innerText==='知识图谱');
-CK('图谱全貌渲染全部启用知识点',document.querySelectorAll('.kg-node').length===S.kps.filter(x=>x.st==='启用').length,document.querySelectorAll('.kg-node').length+' 个节点');
-A.kgQ({value:'顾虑'});CK('图谱搜索会高命中的节点',document.querySelectorAll('.kg-node.hit').length>0);
+CK('图谱全貌渲染全部启用知识点',document.querySelectorAll('.kgx-n').length===S.kps.filter(x=>x.st==='启用').length,document.querySelectorAll('.kgx-n').length+' 个节点');
+A.kgQ({value:'顾虑'});CK('图谱搜索会高命中的节点',document.querySelectorAll('.kgx-n.hit').length>0);
 A.kgPick({dataset:{id:kp('K57').id}});CK('单点前置/后续/相关关系视图可用',UI.sel.kgView==='focus'&&document.querySelectorAll('.kg-col').length===4&&/顾虑澄清/.test(html()));
 CK('页面无 undefined / NaN',!/undefined|NaN/.test(html()));
 }catch(e){L('ERR '+e.message+' @'+(e.stack||'').split('\n').slice(1,3).join(' | '))}

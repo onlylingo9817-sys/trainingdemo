@@ -288,36 +288,7 @@ const __loadNowV13=loadNow;
 loadNow=function(){const ok=__loadNowV13();if(ok)kpMigrateV13(false);return ok};
 const __kpValidateV13=kpV12ValidateKp;
 kpV12ValidateKp=function(k){return __kpValidateV13(k)};
-const __hasLectureV13=kpV12HasLecture;
-kpV12HasLecture=function(k, includePlaceholder){
-  const year=(typeof UI!=='undefined'&&UI&&UI.sel&&UI.sel.kpOv&&UI.sel.kpOv.year)||'';
-  return (S.contents||[]).some(c=>{
-    if(c.kpMap==='待整理')return false;
-    if(!(c.kps||[]).includes(k.id))return false;
-    if(!year&&((c.kpRole&&c.kpRole[k.id])||'主讲解')!=='主讲解')return false;
-    if(typeof isPub==='function'&&!isPub(c))return false;
-    if(typeof expState==='function'&&expState(c)==='已过期')return false;
-    if(!includePlaceholder&&typeof kpIsPlaceholder==='function'&&kpIsPlaceholder(c))return false;
-    return kpYearFits(c, year);
-  });
-};
-function kpRowStatus(k){
-  const year=(typeof UI!=='undefined'&&UI.sel&&UI.sel.kpOv&&UI.sel.kpOv.year)||'';
-  const a=kpV12Assess(k);
-  const needQ=a.anchorQ||0;
-  const needD=['卖点','技能','流程'].includes(kpV12Type(k))?(a.anchorDrill||0):0;
-  const aq=kpV12AnchorQn(k),ad=kpV12AnchorDrillN(k);
-  const lecture=kpV12HasLecture(k,false);
-  const ph=kpV12HasLecture(k,true);
-  const pend=(S.contents||[]).filter(c=>c.kpMap==='待整理'&&(c.kpCandidates||[]).indexOf(k.id)>=0).length
-    +(S.qs||[]).filter(q=>q.kpMap==='待整理'&&(q.kpCandidates||[]).indexOf(k.id)>=0).length
-    +(S.drills||[]).filter(d=>d.kpMap==='待整理'&&(d.kpCandidates||[]).indexOf(k.id)>=0).length;
-  const teach=lecture?(year?year+' 能讲':'能讲'):(ph&&!lecture?'仅占位，不算能讲':(year?year+' 缺讲解':'缺讲解'));
-  const exam=needQ?(aq>=needQ?'能考 '+aq+'/'+needQ:'缺题 '+aq+'/'+needQ):'不要求题';
-  const drill=needD?(ad>=needD?'能练 '+ad+'/'+needD:'缺演练 '+ad+'/'+needD):'不要求演练';
-  return {teach,exam,drill,pend,lecture,needQ,needD,aq,ad,missTeach:!lecture,missQ:!!needQ&&aq<needQ,missD:!!needD&&ad<needD,gap:!lecture||(!!needQ&&aq<needQ)||(!!needD&&ad<needD)};
-}
-function kpGapScore(k){const s=kpRowStatus(k);return (s.missTeach?4:0)+(s.missQ?2:0)+(s.missD?1:0)+(s.pend?0:0)}
+/* kpRowStatus / kpGapScore 的唯一实现已收口到 x_kp_v15.js（加载在本文件之后）。 */
 const __kpMatchV13=kpV12ListMatch;
 kpV12ListMatch=function(k,f){
   if(!f)return __kpMatchV13(k,f);
@@ -356,7 +327,8 @@ function kpClassCell(k){
 function kpStatusCell(k){
   const s=kpRowStatus(k);
   const tag=(ok,txt)=>'<div class="kp-st '+(ok?'ok':'gap')+'">'+esc(txt)+'</div>';
-  return '<td class="kp-status">'+tag(s.lecture,s.teach)+tag(!s.missQ,s.exam)+tag(!s.missD,s.drill)+(s.pend?'<div class="kp-st wait">待整理 '+s.pend+'，不计覆盖</div>':'')+'</td>';
+  const gov=(typeof kpGovList==='function'?kpGovList(k):[]);
+  return '<td class="kp-status">'+tag(s.lecture,s.teach)+tag(!s.missQ,s.exam)+tag(!s.missD,s.drill)+(s.pend?'<div class="kp-st wait">待整理 '+s.pend+'，不计覆盖</div>':'')+(gov.length?'<div class="kp-st wait" title="'+esc(gov.map(g=>g.label).join('；'))+'">治理 '+esc(gov.map(g=>g.short||g.label).join(' / '))+'</div>':'')+'</td>';
 }
 function kpGoalHtml(k){
   const full=k.out||k.one||'';

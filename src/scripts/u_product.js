@@ -232,7 +232,7 @@ function kpGraphView(){
   const focus=kgFocusId();
   const fk=S.kps.find(k=>k.id===focus);
   const rel=kgRelations(focus);
-  return '<div class="kp-panel"><div class="kp-ph"><h3>知识图谱 <span class="hint">先看全貌，再点一个点看它的先学/后续/相关</span></h3><span class="hint">'+act.length+' 个启用点 · '+noRel.length+' 个没有任何关系</span></div>'
+  return '<div class="kp-panel"><div class="kp-ph"><h3>知识图谱 <span class="hint">全貌里悬停、点击、拖动、缩放；单点关系看某个点的先学 / 后续</span></h3><span class="hint">'+act.length+' 个启用点 · '+noRel.length+' 个没有任何关系</span></div>'
    +'<div class="kg-view-tabs"><span class="'+(view==='overview'?'on':'')+'" data-act="kgView" data-v="overview">全貌</span><span class="'+(view==='focus'?'on':'')+'" data-act="kgView" data-v="focus">单点关系</span></div>'
    +(view==='overview'?kpGraphOverview():
      '<div class="kg-toolbar"><div class="fi2"><label>领域</label><select data-wc="kgDim">'+['全部'].concat(kpGroupOrder()).map(d=>'<option '+(dim===d?'selected':'')+'>'+d+'</option>').join('')+'</select></div><div class="fi2"><label>聚焦知识点</label><select data-wc="kgSkill">'+act.filter(k=>dim==='全部'||kgGroupOf(k)===dim||k.id===focus).map(k=>'<option value="'+k.id+'" '+(focus===k.id?'selected':'')+'>'+esc(k.code?k.code+' '+k.name:k.name)+'</option>').join('')+'</select></div><span class="hint">关系在「编辑知识点 → 先学（前置）/ 相关知识点」维护</span></div>'
