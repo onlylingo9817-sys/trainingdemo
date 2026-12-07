@@ -675,11 +675,9 @@ function cfgPack(){
      +'<td>'+t.count+'</td><td>'+t.dueDays+'</td><td style="white-space:normal;min-width:180px">'+esc(t.audience)+'</td><td>'+esc(t.passRule)+'</td><td>'+S.packs.filter(p=>p.tpl===t.id).length+' 个</td>'
      +'<td style="white-space:nowrap"><a class="link" data-act="pkTplEdit" data-id="'+t.id+'">编辑</a> <a class="link" data-act="pkTplToggle" data-id="'+t.id+'">'+(t.on===false?'启用':'停用')+'</a></td></tr>').join('')
    +'</table></div></div>'
-   +'<div class="card"><h3>已下发的学习包 <span class="hint">共 '+S.packs.length+' 个</span></h3>'
-   +'<div class="tw"><table class="t nw"><tr><th>学习包</th><th>学员 / 范围</th><th>知识点</th><th>步骤进度</th><th>截止</th><th>状态</th></tr>'
-   +S.packs.slice(0,14).map(p=>{const l=p.mid?lrnOf(p.mid):null;return '<tr><td>'+esc(p.name)+'</td><td>'+(l?esc(l.name)+'<div class="hint">'+esc(l.store)+'</div>':'<span class="tag pri">试点批 '+(p.audience||'')+' 人</span>')+'</td><td>'+esc((kp(p.kp)||{}).name||'')+'</td>'
-     +'<td>'+p.steps.map(s=>'<span class="tag '+(s.done?'ok':'')+'">'+s.t+(s.done?' ✓':'')+'</span>').join('')+'</td><td>'+p.due+'</td><td><span class="tag '+(p.status==='已完成'?'ok':p.status==='逾期'?'err':'warn')+'">'+p.status+'</span></td></tr>'}).join('')
-   +'</table></div></div>';
+   +'<div class="card"><h3>日常已下发的自动与定向补学任务 <span class="hint">共 '+(S.packs.length+(S.tasks||[]).length)+' 条</span></h3>'
+   +'<div class="hint" style="line-height:1.7;margin-bottom:10px">配置中心只维护触发条件与补学步骤模板；日常运行中的补学任务与专项包已全部收口至「学习项目 → 自动与定向补学」统一查看、催办与核销。</div>'
+   +'<button class="btn sm pri" data-act="kcGoRemedial">去「学习项目 → 自动与定向补学」查看 ›</button></div>';
 }
 
 /* ---------- 学习包模板:新建 / 编辑(草稿态在 PK_DRAFT,步骤为 [类型, 量]) ---------- */

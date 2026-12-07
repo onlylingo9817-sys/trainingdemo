@@ -899,30 +899,17 @@ function kpCourseOutline(c){
   return ls.slice(0,8);
 }
 function kpCoursePickCard(c){
-  const picks=kpPicks(c);
+  const kps=(c.kps||[]).map(kp).filter(Boolean);
   const srcQs=S.qs.filter(q=>q.src===c.id);
   const srcDs=S.drills.filter(d=>d.src===c.id);
-  const rowQ=(id,from)=>{
-    const q=qById(id);if(!q)return '';
-    const owner=kp(q.kp);
-    return '<tr><td style="white-space:normal"><a class="link" data-act="cCourseEditQ" data-id="'+q.id+'" data-cid="'+c.id+'">'+esc(q.stem)+'</a>'+(q.demoGen?' <span class="tag warn">演示生成</span>':'')+'</td><td>'+(q.role==='锚题'?'核心测评':'巩固练习')+'</td><td>'+(owner?esc(owner.name):'<span class="hint">未挂知识点</span>')+'</td><td class="hint">'+esc(from)+'</td><td>'+(from==='选用'?'<a class="link err" data-act="cPickDel" data-cid="'+c.id+'" data-kind="q" data-id="'+q.id+'">移出选用</a>':'<a class="link" data-act="cPickAdd" data-cid="'+c.id+'" data-kind="q" data-id="'+q.id+'">加入选用</a>')+'</td></tr>';
-  };
-  const rowD=(id,from)=>{
-    const d=drById(id);if(!d)return '';
-    const owner=kp(d.kp);
-    return '<tr><td style="white-space:normal"><a class="link" data-act="cCourseEditD" data-id="'+d.id+'" data-cid="'+c.id+'">'+esc(d.name)+'</a></td><td>'+(d.role==='锚定演练'?'过关演练':'巩固演练')+'</td><td>'+(owner?esc(owner.name):'<span class="hint">未挂知识点</span>')+'</td><td class="hint">'+esc(from)+'</td><td>'+(from==='选用'?'<a class="link err" data-act="cPickDel" data-cid="'+c.id+'" data-kind="d" data-id="'+d.id+'">移出选用</a>':'<a class="link" data-act="cPickAdd" data-cid="'+c.id+'" data-kind="d" data-id="'+d.id+'">加入选用</a>')+'</td></tr>';
-  };
-  const useQs=picks.qs.map(id=>rowQ(id,'选用')).join('');
-  const useDs=picks.drills.map(id=>rowD(id,'选用')).join('');
-  const provQs=srcQs.filter(q=>!picks.qs.includes(q.id)).map(q=>rowQ(q.id,'来源')).join('');
-  const provDs=srcDs.filter(d=>!picks.drills.includes(d.id)).map(d=>rowD(d.id,'来源')).join('');
-  return '<div class="card"><h3>本课怎么用 <span class="hint">配套题库、默认安排、某一次学习包，是三件不同的事</span></h3>'
-    +'<div class="hint" style="line-height:1.7;margin-bottom:8px">知识归属在知识点上，一道题仍只属于一个点。来源表示根据这门课写出的草稿，不等于已经拿来上课。下面这份选用是<b>配套题库</b>：可以很多，给以后反复用。学员不会因此被要求全部做完。核心测评 / 巩固练习是知识点上的用途，和学习包里的课中、课后、结业不是一回事。</div>'
-    +'<div style="margin-bottom:8px"><button class="btn sm" data-act="cPickOpen" data-id="'+c.id+'" data-kind="q">放入配套题</button> <button class="btn sm" data-act="cPickOpen" data-id="'+c.id+'" data-kind="d">放入配套演练</button> <button class="btn sm" data-act="cGenOpen" data-id="'+c.id+'">按大纲出演示草稿</button> <button class="btn sm pri" data-act="cPackFrom" data-id="'+c.id+'">按默认安排建学习包</button></div>'
-    +(useQs||useDs?'<div class="tw"><table class="t"><tr><th>配套</th><th>知识点用途</th><th>仍属于</th><th></th><th></th></tr>'+useQs+useDs+'</table></div>':'<div class="hint">配套还是空的。先放入可复用的题和演练，再决定一次课只用其中哪些。</div>')
-    +(provQs||provDs?'<div class="hint" style="margin-top:8px">根据这门课写出、但还没放进配套的草稿</div><div class="tw"><table class="t"><tr><th>来源草稿</th><th>知识点用途</th><th>仍属于</th><th></th><th></th></tr>'+provQs+provDs+'</table></div>':'')
-    +kpPlanSection(c)
-    +'</div>';
+  return '<div class="card p27-course-link-card"><h3>关联考练与培训下发 <span class="hint">考题、演练与补学均已收口到知识点和学习项目</span></h3>'
+    +'<div class="hint" style="line-height:1.7;margin-bottom:10px">考题与情景演练统一归属在知识点下维护，不再按单门课单独建配套题池或默认课表；需要下发培训时直接「发起学习项目」。</div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">'
+    +(kps.length?kps.map(k=>'<span class="tag blue kp-click" style="cursor:pointer" data-act="kcJumpKp" data-id="'+k.id+'">'+esc(kpLabel(k))+' ›</span>').join(''):'<span class="tag warn">尚未挂载知识点</span>')
+    +'<span class="hint">以此为来源：考题 '+srcQs.length+' 道 · 演练 '+srcDs.length+' 场</span></div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="cGenOpen" data-id="'+c.id+'">从本课生成草稿题</button><button class="btn sm pri" data-act="cToProject" data-id="'+c.id+'">用本课发起学习项目</button>'
+    +(kps.length?'<button class="btn sm" data-act="kcJumpKp" data-id="'+kps[0].id+'">去知识点查看全部考练 ›</button>':'')
+    +'</div></div>';
 }
 A.cCourseEditQ=el=>{UI.sel.returnCid=el.dataset.cid;A.qOpen({dataset:{id:el.dataset.id}})};
 A.cCourseEditD=el=>{UI.sel.returnCid=el.dataset.cid;A.drOpen({dataset:{id:el.dataset.id}})};

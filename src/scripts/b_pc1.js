@@ -69,18 +69,17 @@ function renderMenu(){
   const nw='<span class="tg">新</span>',ex='<span class="tg b">扩展</span>';
   const g=(t,k)=>k.some(x=>ok.includes(x))?'<div class="mg">'+t+'</div>':'';
   $('#menu').innerHTML='<div class="who"><b>'+UI.role.n.split(' · ')[1]+'</b>'+UI.role.n.split(' · ')[0]+' · 数据范围:'+(UI.role.type==='region'?UI.role.region:'全国')+'</div>'
-   +g('工作台',['workbench','overview'])+it(['workbench'],'工作台','workbench','ov','<span class="tg">新</span>')+it(['overview'],'培训总览','overview','ov','')
-   +g('发现问题',['topics'])+it(['topics','topic'],'课题池','topics','tp','')
-   +g('准备内容',['catalog','content','publish'])+it(['catalog','kp','kpform'],'知识点','catalog','ca','')+it(['content','cedit','cdetail','qform','dform'],'内容中心','content','ct','')+it(['publish'],'上架到零售通','publish','gr','')
-   +g('组织培训',['projects','approvals','coach'])+it(['projects','detail','form'],'学习项目','projects','pj','')+it(['approvals'],'报名审批','approvals','ap',n?'<span class="dot">'+n+'</span>':'')+it(['coach'],'入店辅导','coach','co','')
-   +g('看效果',['effect','people','person','student'])+it(['effect','student'],'效果追踪','effect','ef','')
+   +g('日常运营',['workbench','topics'])+it(['workbench'],'工作台','workbench','ov','<span class="tg">新</span>')+it(['topics','topic'],'课题池','topics','tp','')
+   +g('知识与备料',['kc'])+it(['kc','catalog','kp','kpform','content','cedit','cdetail','qform','dform','publish'],'知识点与内容','kc','ca','<span class="tg b">左树右表</span>')
+   +g('培训与辅导',['projects','coach'])+it(['projects','detail','form','approvals'],'学习项目','projects','pj',n?'<span class="dot">'+n+'</span>':'')+it(['coach'],'入店辅导','coach','co','')
+   +g('看效果',['effect'])+it(['effect','overview','student','people','person'],'效果与大盘','effect','ef','')
    +g('系统',['config'])+it(['config'],'配置中心','config','cf','')
    +(UI.role.type==='boss'?'':'<details class="mg-fold"><summary class="mg">现有功能(未复刻) ▾</summary>'+['专题管理','检核任务管理','晨读管理','学堂首页配置','日志管理'].map(x=>'<div class="mi gray">'+IC.gr+'<span>'+x+'</span></div>').join('')+'</details>');
 }
-A.roleSwitch=el=>{UI.role=ROLES.find(r=>r.k===el.value);UI.tab={};UI.sel={};F=null;if(!PAGES_OK[UI.role.type].includes(UI.page))UI.page=(PAGES_OK[UI.role.type].includes('workbench')?'workbench':'overview');render();toast('已切换身份:'+UI.role.n+'(可见页面和数据范围随之变化)','ok')};
+A.roleSwitch=el=>{UI.role=ROLES.find(r=>r.k===el.value);UI.tab={};UI.sel={};F=null;if(!PAGES_OK[UI.role.type].includes(UI.page))UI.page=(PAGES_OK[UI.role.type].includes('workbench')?'workbench':'effect');render();toast('已切换身份:'+UI.role.n+'(可见页面和数据范围随之变化)','ok')};
 function renderPC(){
-  renderMenu();if(!PAGES_OK[UI.role.type].includes(UI.page))UI.page=(PAGES_OK[UI.role.type].includes('workbench')?'workbench':'overview');
-  const fn={workbench:pgWorkbench,overview:pgOverview,topics:pgTopics,topic:pgTopicDetail,content:pgContent,cedit:pgContentEdit,cdetail:pgContentDetail,catalog:pgCatalog,kp:pgKp,kpform:pgKpForm,qform:pgQForm,dform:pgDrForm,publish:pgPublish,projects:pgProjects,form:pgForm,detail:pgDetail,approvals:pgApprovals,coach:pgCoach,effect:pgEffect,student:pgStudent,people:(typeof pgPeople==='function'?pgPeople:pgStudent),person:(typeof pgPerson==='function'?pgPerson:pgStudent),config:pgConfig,tagmanage:pgTagManage}[UI.page];
+  renderMenu();if(!PAGES_OK[UI.role.type].includes(UI.page))UI.page=(PAGES_OK[UI.role.type].includes('workbench')?'workbench':'effect');
+  const fn={kc:(typeof pgKnowledgeContent==='function'?pgKnowledgeContent:pgContent),workbench:pgWorkbench,overview:pgOverview,topics:pgTopics,topic:pgTopicDetail,content:pgContent,cedit:pgContentEdit,cdetail:pgContentDetail,catalog:pgCatalog,kp:pgKp,kpform:pgKpForm,qform:pgQForm,dform:pgDrForm,publish:pgPublish,projects:pgProjects,form:pgForm,detail:pgDetail,approvals:pgApprovals,coach:pgCoach,effect:pgEffect,student:pgStudent,people:(typeof pgPeople==='function'?pgPeople:pgStudent),person:(typeof pgPerson==='function'?pgPerson:pgStudent),config:pgConfig,tagmanage:pgTagManage}[UI.page];
   const m=$('#main');const st=m.scrollTop;
   const raw=(typeof aiPageGuideHtml==='function'?aiPageGuideHtml():'')+fn();
   const S='<!--DOCK_START-->',E='<!--DOCK_END-->';

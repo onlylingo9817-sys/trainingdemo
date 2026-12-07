@@ -112,7 +112,7 @@ const all=['指标库','培训类型默认值','阈值与口径','维度体系',
 let bad=[];all.forEach(t=>{UI.tab.config=t;try{render();const m=document.querySelector('#main');const tabs=[...m.querySelectorAll('.tabs .tab')].map(e=>e.textContent.trim());if(!tabs.includes(t)||m.innerHTML.length<500)bad.push(t)}catch(e){bad.push(t+':'+e.message)}});
 CK('配置中心 12 个页签均可渲染且落在所属分组内',bad.length===0,bad.join(','));
 UI.tab.config='指标库';render();
-CK('配置中心有 4 个分组栏',document.querySelectorAll('#main .wb-tabs span').length===4);
+CK('配置中心有 3 个分组栏',document.querySelectorAll('#main .wb-tabs span').length===3);
 UI.tab.config='评审灰度';render();A.rvCfgRule({dataset:{k:'policy'},checked:false});
 CK('关闭政策规则后政策类内容不再命中',!rvTriggers(content('N17')).includes('政策口径类内容'));
 A.rvCfgOn({checked:false});CK('总开关关闭后不自动拦截',rvTriggers(content('N7')).length===0);

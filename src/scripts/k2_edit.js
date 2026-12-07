@@ -150,7 +150,7 @@ function pgContentEdit(){
    +FR('覆盖哪些知识点'+NEW,kpPicker(),{h:'一门课可覆盖多个点：设为主讲解才算该点已备齐讲解；补充材料仅作扩展'})
    +(typeof aiContentKpAdviceHtml==='function'?aiContentKpAdviceHtml():'')
    +FR('自动继承属性',(C.kps&&C.kps.length?((km2.ab||[]).map(x=>'<span class="tag blue" style="margin-right:4px">'+esc(x)+'</span>').join('')||'<span class="tag">已挂载知识点</span>')+' <span class="hint">从所选知识点继承 · 不再手填</span>':'<span class="hint">选好知识点后自动继承能力项，不再手填</span>'))
-   +(C.kind==='话术'?FR('车型',sel('car',tax.car,C.car))+FR('场景分类',sel('theme',[''].concat(tax.theme),C.theme),{h:'空间与舒适 / 商务与工作 / 亲子与家庭 …'}):'')
+   +(C.kind==='话术'?FR('场景分类',sel('theme',[''].concat(tax.theme),C.theme),{h:'可选辅助筛选：空间与舒适 / 商务与工作 / 亲子与家庭 …（车型请直接用下方「适用车系 / 年款」）'}):'')
    +FR('适用人群',sel('aud',tax.aud,C.aud))
    +FR('有效期','<input type="date" data-cf="expire" value="'+esc(C.expire)+'">',{req:isPolicy({subject:C.subject,title:C.title}),h:'空 = 长期有效;到期前 '+S.cfg.expWarn+' 天提醒。政策类必填'})
    +FR('出处','<input type="text" data-cf="source" value="'+esc(C.source)+'" placeholder="文件名 / 文号 / 链接,如 国补实施细则(2026 年 10 月版)" style="width:100%;max-width:520px">',{req:isPolicy({subject:C.subject,title:C.title}),h:'政策类必填'})

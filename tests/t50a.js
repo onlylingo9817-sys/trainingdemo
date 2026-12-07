@@ -29,7 +29,7 @@ A.cPickDel({dataset:{cid:course.id,kind:'q',id:other.id}});
 CK('移出选用后题还在原知识点',other.kp===keep&&kpPicks(course).qs.indexOf(other.id)<0);
 /* 按大纲出演示草稿 */
 UI.cid=course.id;UI.page='cdetail';UI.ctab='内容';render();
-CK('课程详情有选用和演示出题',/本课怎么用/.test(document.querySelector('#main').innerText)&&/按大纲出演示草稿/.test(document.querySelector('#main').innerText));
+CK('课程详情已收敛为知识点统一考练，保留从本课生成草稿题入口',/关联考练与培训下发/.test(document.querySelector('#main').innerText)&&/从本课生成草稿题/.test(document.querySelector('#main').innerText)&&!/默认安排/.test(document.querySelector('#main').innerText));
 A.cGenOpen({dataset:{id:course.id}});
 const box=document.querySelector('.cg_line');
 CK('出题前要勾选大纲，并标明演示生成',!!box&&/演示生成/.test(document.querySelector('#dlg').innerText)&&document.querySelectorAll('.cg_line:checked').length===0);

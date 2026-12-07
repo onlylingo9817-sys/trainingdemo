@@ -215,29 +215,30 @@ function pgCloseBlock(){
 function pgEffect(){
   const bossRole=UI.role.type==='boss';
   const cfgRole=typeof canConfigure==='function'&&canConfigure();
-  const tabs=bossRole?['效果总览','人员就绪度','错题集','效果报告']:(cfgRole?['效果总览','人员就绪度','错题集','效果报告','调优与结项']:['效果总览','人员就绪度','错题集','效果报告']);
+  const tabs=bossRole?['全局大盘','效果总览','人员就绪度','错题集','效果报告']:['效果总览','人员就绪度','错题集','效果报告'].concat(cfgRole?['调优与结项']:[]).concat(['全局大盘']);
   let t=curTab('effect',tabs);
   const EFF_ALIAS={'效果看板':'效果总览','效果总览':'效果总览','人员':'人员就绪度',就绪度:'人员就绪度','人员就绪度':'人员就绪度',调优:'调优与结项','复制与回炉':'调优与结项','调优与结项':'调优与结项'};
   if(EFF_ALIAS[t])t=EFF_ALIAS[t];
   if(!tabs.includes(t))t=tabs[0];
   let b='';
   const withEff=visibleP().filter(p=>p.eff);
+  if(t==='全局大盘')return '<div class="ph"><h2>效果与大盘</h2><span class="hint">全局培训闭环、老板视图与项目三层效果统一入口</span></div>'+tabsH('effect',tabs)+pgOverview();
   if(t==='效果总览')b=withEff.length?efOverview(visibleP()):srcBar('效果数据不是手工录入的:项目提交 → 培训 → 观察期结束后,系统在「评估中」阶段从北斗 BI(业务结果)、汽车语料(行为/话术)、清河大学(掌握度)同步。')+cta('还没有项目产生效果数据',S.projects.length?'已有 '+S.projects.length+' 个项目,但都还没到「评估中」。到项目概览里推进阶段。':'先「新增学习项目」,走完培训,再回来看效果。',S.projects.length?'<button class="btn pri" data-act="go" data-p="projects">去培训项目</button>':'<button class="btn pri" data-act="formNew">新增学习项目</button>');
   if(t==='效果报告')b=rptTab(withEff);
   if(t==='人员就绪度'){
     const view=bossRole?'group':(UI.sel.effView||'ready');
     const bar=bossRole?'<div class="src">老板视图只看群体结果；个人级明细请用区域/总部身份查看。</div>':'<div class="dnav" style="margin-bottom:10px"><button class="btn sm '+(view==='ready'?'pri':'')+'" data-act="v23EffView" data-v="ready">就绪度看板</button> <button class="btn sm '+(view==='people'?'pri':'')+'" data-act="v23EffView" data-v="people">人员明细</button></div>';
-    return tabsH('effect',tabs)+bar+(view==='people'?pgPeople():pgRdy());
+    return '<div class="ph"><h2>效果与大盘</h2><span class="hint">全局培训大盘、项目三层效果、人员就绪度与错题调优统一入口</span></div>'+tabsH('effect',tabs)+bar+(view==='people'?pgPeople():pgRdy());
   }
-  if(t==='错题集')return tabsH('effect',tabs)+pgMis();
+  if(t==='错题集')return '<div class="ph"><h2>效果与大盘</h2><span class="hint">全局培训大盘、项目三层效果、人员就绪度与错题调优统一入口</span></div>'+tabsH('effect',tabs)+pgMis();
   if(t==='调优与结项'){
-    return tabsH('effect',tabs)+pgTune();
+    return '<div class="ph"><h2>效果与大盘</h2><span class="hint">全局培训大盘、项目三层效果、人员就绪度与错题调优统一入口</span></div>'+tabsH('effect',tabs)+pgTune();
   }
   if(false){
     const L=visibleP().filter(p=>p.status==='评估中'||p.status==='已结项');
     b=srcBar('结项是闭环的最后一步:项目进入「评估中」后在这里(或项目概览)选结论 → 复制 / 回炉 / 转入店辅导(自动生成辅导工单)/ 终止。')+(L.length?'<div class="grid g2">'+L.map(p=>'<div class="card"><h3>'+esc(p.name)+' '+chip(p.status)+'</h3><div class="hint">'+goalTxt(p)+',当前 '+p.cur+p.unit+(smallNow(p)?'(样本不足,无法判断)':'')+'</div><div style="margin:8px 0">'+(p.status==='已结项'?'结论:<b>'+p.closeRes+'</b> · '+esc(p.closeWhy||''):(smallNow(p)?'样本不足,建议延长观察期或合并下一批再判断':pct(p)>=100?'目标已达成:沉淀好做法并复制到其他区域':'目标未达成:话术回炉或转入店辅导'))+'</div>'+(p.status==='已结项'?'':(UI.role.type==='boss'?'<span class="hint">老板只读,由项目负责人结项</span>':'<button class="btn pri" data-act="closeProj" data-id="'+p.id+'">结项并选结论</button>'))+'</div>').join('')+'</div>':cta('暂无可结项的项目','项目进入「评估中」后出现在这里。',''));
   }
-  return '<div class="ph"><h2>效果追踪</h2><span class="hint">扩展现有「数据看板」:学习完成层沿用,新增目标 / 对照 / 三层指标</span></div>'+tabsH('effect',tabs)+b;
+  return '<div class="ph"><h2>效果与大盘</h2><span class="hint">全局培训大盘（含老板视图）、项目三层效果、人员就绪度与错题调优统一入口</span></div>'+tabsH('effect',tabs)+b;
 }
 A.v23EffView=el=>{UI.sel.effView=el.dataset.v||'ready';UI.tab.effect='人员就绪度';render();$('#main').scrollTop=0};
 A.subOk=()=>toast('订阅已保存','ok');
@@ -312,7 +313,7 @@ A.drill=el=>{UI.drill=el.dataset.l?el.dataset.l.split(','):[];render()};
 /* ========== 配置中心 ========== */
 function pgConfig(){
   /* 12 个页签按「改的是什么」分组:页签值不变(旧链接、测试、跳转都沿用),只是多一层分组栏 */
-  const CFG_GROUPS=[['培训项目',['指标库','培训类型默认值','阈值与口径','业务规则']],['能力与评价',['维度体系','岗位画像','评价口径','学习包模板']],['内容与知识点',['知识点库 v1.2','内容管理','知识点规则','评审灰度','标签管理']],['系统',['数据源']]];
+  const CFG_GROUPS=[['项目与考核规则',['指标库','培训类型默认值','阈值与口径','业务规则']],['岗位与能力标准',['岗位画像','维度体系','评价口径','学习包模板']],['内容风控与数据源',['内容管理','评审灰度','知识点规则','标签管理','数据源']]];
   const tabs=[].concat(...CFG_GROUPS.map(g=>g[1]));const t=curTab('config',tabs);let b='';
   const grp=(CFG_GROUPS.find(g=>g[1].includes(t))||CFG_GROUPS[0]);
   const cellsOver=()=>{let n=0;[...new Set(PEOPLE.map(x=>x.store))].forEach(s=>WEEKS.forEach(w=>{if(loadAt(s,w)>S.cfg.limit)n++}));return n};

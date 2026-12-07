@@ -24,7 +24,7 @@ c.plan={saved:true,steps:[
 ]};
 UI.cid=c.id;UI.page='cdetail';UI.ctab='内容';render();
 const page=document.querySelector('#main').innerText;
-CK('课程页分开配套和默认安排',/配套题库/.test(page)&&/默认安排/.test(page)&&/按默认安排建学习包/.test(page)&&/不是实时继承/.test(page));
+CK('课程页已移除冗余配套与默认安排墙，改为统一发起学习项目',/关联考练与培训下发/.test(page)&&/用本课发起学习项目/.test(page)&&!/本课怎么用/.test(page));
 A.cPackFrom({dataset:{id:c.id}});
 const a=S.packs[0];
 CK('一键建包是复制初始安排',a.arranged&&a.planCopied&&a.fromCourse===c.id&&a.bank.qs.length===100&&a.steps.find(s=>s.t==='课中').qIds.join()==='QC1,QC2'&&a.steps.find(s=>s.t==='课后').n===4);

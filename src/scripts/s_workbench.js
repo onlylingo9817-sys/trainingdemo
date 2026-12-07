@@ -67,11 +67,11 @@ function pgWorkbench(){
   const num=(l,v,sub,attr)=>'<div class="stat kp-click" '+attr+' style="cursor:pointer"><div class="l">'+l+'</div><div class="n">'+v+'</div><div class="hint">'+sub+'</div></div>';
   const owners=[...new Set(it.map(x=>x.asg).filter(Boolean))];
   /* 主线:发现问题 → 准备内容 → 上架 → 组织培训 → 看效果 */
-  const flow='<div class="wb-flow">'+[['发现问题','课题池',S.topics.filter(t=>t.flow==='新发现').length+' 个新课题','topics'],['准备内容','知识点 · 内容',st.err+' 个缺口 · '+S.contents.filter(c=>c.st==='草稿'||c.st==='审核中').length+' 条在途','catalog'],['上架','上架到零售通',S.contents.filter(isPub).length+' 条已上架','publish'],['组织培训','学习项目',S.projects.length+' 个项目','projects'],['看效果','效果追踪',S.projects.filter(p=>p.eff).length+' 个已出效果','effect']].map((x,i)=>(i?'<i>→</i>':'')+'<div class="wb-n kp-click" data-act="go" data-p="'+x[3]+'"><small>'+x[0]+'</small><b>'+x[1]+'</b><span>'+x[2]+'</span></div>').join('')+'</div>';
+  const flow='<div class="wb-flow">'+[['发现问题','课题池',S.topics.filter(t=>t.flow==='新发现').length+' 个新课题','topics'],['备料与发布','知识点与内容',st.err+' 个缺口 · '+S.contents.filter(c=>c.st==='草稿'||c.st==='审核中').length+' 条在途','kc'],['组织培训','学习项目',S.projects.length+' 个项目','projects'],['看效果','效果与大盘',S.projects.filter(p=>p.eff).length+' 个已出效果','effect']].map((x,i)=>(i?'<i>→</i>':'')+'<div class="wb-n kp-click" data-act="go" data-p="'+x[3]+'"><small>'+x[0]+'</small><b>'+x[1]+'</b><span>'+x[2]+'</span></div>').join('')+'</div>';
   const quick='<div class="card p27-quickstart"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b>第一次用？按你想做的事直接点</b><span class="hint">每件事系统都帮你排好了先后顺序</span></div><div class="p27-qs-grid">'
     +'<div class="p27-qs" data-act="p27AiPackOpen"><b>① 新品 / 政策变了</b><span>一次生成讲解+考题+演练草稿</span></div>'
     +'<div class="p27-qs" data-act="cNew"><b>② 写话术 / 传互动课</b><span>先写标题正文，系统自动荐知识点</span></div>'
-    +'<div class="p27-qs" data-act="go" data-p="catalog"><b>③ 看各车型缺什么课</b><span>按车型和年款盘点内容缺口</span></div>'
+    +'<div class="p27-qs" data-act="go" data-p="kc"><b>③ 按知识点管内容</b><span>左看 49 个知识点缺口，右管讲解、考题、演练与发布</span></div>'
     +'<div class="p27-qs" data-act="end" data-v="rn"><b>④ 体验一线手机端</b><span>展厅 3 秒速查与 30 秒实操打卡</span></div>'
     +'</div></div>';
   return '<div class="ph"><h2>工作台 <span class="hint" style="font-weight:400">红黄灰三级收敛待办 · 按负责人直派</span></h2><button class="btn pri" data-act="p27AiPackOpen">新品/政策更新助手（AI 变更包）</button></div>'
