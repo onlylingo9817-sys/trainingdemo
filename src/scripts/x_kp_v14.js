@@ -159,6 +159,8 @@ const __pgQFormV14=pgQForm;
 pgQForm=function(){
   const html=__pgQFormV14();
   if(typeof QF==='undefined'||!QF)return html;
+  const s2=html.indexOf('<!--P27_Q_STEP2-->');
+  if(s2>=0)return html.slice(0,s2)+FR('适用年款',kpYearFieldHtml(QF,'qYear'))+html.slice(s2);
   const m=html.indexOf('<div class="fr"><div class="flb"><b>*</b>题型');
   return m<0?html:html.slice(0,m)+FR('适用年款',kpYearFieldHtml(QF,'qYear'))+html.slice(m);
 };
@@ -171,6 +173,8 @@ const __pgDrFormV14=pgDrForm;
 pgDrForm=function(){
   const html=__pgDrFormV14();
   if(typeof DF==='undefined'||!DF)return html;
+  const s2=html.indexOf('<!--P27_DR_STEP2-->');
+  if(s2>=0)return html.slice(0,s2)+FR('适用年款',kpYearFieldHtml(DF,'drYear'))+html.slice(s2);
   const m=html.indexOf('<div class="fr"><div class="flb">场景');
   return m<0?html:html.slice(0,m)+FR('适用年款',kpYearFieldHtml(DF,'drYear'))+html.slice(m);
 };

@@ -101,15 +101,17 @@ function pgQForm(){
   const chk=[];if(!QF.stem.trim())chk.push('请填写题干');if(!isJ&&opts.some(o=>!String(o).trim()))chk.push('有选项没填');if(!QF.ans.length)chk.push('请选择正确答案');if(QF.type==='多选'&&QF.ans.length<2)chk.push('多选题至少 2 个正确答案');if(!QF.why.trim())chk.push('请写解析(学员答错会看到)');if(!isJ&&new Set(opts.map(o=>String(o).trim())).size<opts.length)chk.push('选项有重复');if(/请编干扰项|AI 草稿/.test(QF.stem+opts.join('')))chk.push('还有 AI 占位文字没改');
   const dockHtml='<!--DOCK_START--><div class="dock"><span class="sp"></span><button class="btn" data-act="qCancel">取消</button><button class="btn" data-act="qSave" data-s="0">保存草稿</button><button class="btn pri" data-act="qSave" data-s="1">保存并定稿</button></div><!--DOCK_END-->';
   return crumb('<a data-act="go" data-p="content">内容中心</a> / 题 / '+(QF._new?'新增':QF.id))+dockHtml+'<div class="ph"><h2>'+(QF._new?'新增题目':'编辑 '+QF.id)+'</h2></div>'
-   +'<div class="card frm">'+FR('知识点','<select data-wc="qfset" data-k="kp">'+S.kps.map(k=>'<option value="'+k.id+'" '+(QF.kp===k.id?'selected':'')+'>'+esc(kpLabel(k))+'</option>').join('')+'</select>',{req:1,h:'题挂在知识点上;诊断时每个知识点抽题'})
-   +FR('这道题用于','<select data-wc="qfset" data-k="role"><option value="练习题" '+(QF.role!=='锚题'?'selected':'')+'>巩固练习（不计过关）</option><option value="锚题" '+(QF.role==='锚题'?'selected':'')+'>核心测评（用于过关 / 复测）</option></select>',{req:1,h:'只有已定稿的核心测评题计入过关与复测；巩固练习用于反复练手。新建默认巩固练习。'})
-   +FR('适用车系',typeof kpScopeFieldHtml==='function'?kpScopeFieldHtml(QF,QF.stem,'qScope'):'<span class="hint">通用</span>',{h:'绑到车系，不拆到具体版本。通用题各车系都能抽到。'})
+   +'<div class="card frm"><h3 class="p27-step-hd">第 1 步 · 先定考点与出题依据 <span class="hint">先选知识点和来源话术，题干才不会偏离口径</span></h3>'
+   +FR('知识点','<select data-wc="qfset" data-k="kp">'+S.kps.map(k=>'<option value="'+k.id+'" '+(QF.kp===k.id?'selected':'')+'>'+esc(kpLabel(k))+'</option>').join('')+'</select>',{req:1,h:'题挂在知识点上;诊断时每个知识点抽题'})
+   +FR('来源话术（出题依据）',(c?'<a class="link" data-act="cView" data-id="'+c.id+'">'+c.id+' '+esc(c.title)+'</a>':'<span class="hint">未关联</span>')+' <select data-wc="qfset" data-k="src"><option value="">更换…</option>'+kpMounted(kp(QF.kp)||{id:''}).map(x=>'<option value="'+x.id+'">'+x.id+' '+esc(x.title)+'</option>').join('')+'</select>',{h:'先选来源话术再出题，保证题目数字和口径与原文一致'})
+   +FR('这道题用于','<select data-wc="qfset" data-k="role"><option value="练习题" '+(QF.role!=='锚题'?'selected':'')+'>巩固练习（不计过关）</option><option value="锚题" '+(QF.role==='锚题'?'selected':'')+'>核心测评（用于过关 / 复测）</option></select>',{req:1,h:'只有已定稿的核心测评题计入过关与复测；巩固练习用于反复练手'})
+   +FR('适用车系',typeof kpScopeFieldHtml==='function'?kpScopeFieldHtml(QF,QF.stem,'qScope'):'<span class="hint">通用</span>',{h:'绑到车系，不拆到具体版本；通用题各车系都能抽到'})
+   +'<!--P27_Q_STEP2--></div><div class="card frm"><h3 class="p27-step-hd">第 2 步 · 编写题目与解析 <span class="hint">只考来源原文里有的事实</span></h3>'
    +FR('题型','<div class="rels">'+Q_TYPES.map(x=>'<span class="'+(QF.type===x?'on':'')+'" data-act="qType" data-v="'+x+'">'+x+'</span>').join('')+'</div>',{req:1})
    +FR('题干','<textarea class="w" data-qf="stem" style="min-height:70px">'+esc(QF.stem)+'</textarea>',{req:1,h:'只考话术 / 课程原文里明确有的事实;不要出原文里没有的数字'})
    +FR('选项与答案',oh+(!isJ&&opts.length<6?'<a class="link" data-act="qOptAdd">+ 增加选项</a>':''),{req:1})
    +FR('解析','<textarea class="w" data-qf="why" style="min-height:56px">'+esc(QF.why)+'</textarea>',{req:1,h:'答错时展示;建议写明出自哪条话术'})
    +FR('难度','<select data-wc="qfset" data-k="lv"><option value="1" '+(QF.lv==1?'selected':'')+'>1 · 记忆</option><option value="2" '+(QF.lv==2?'selected':'')+'>2 · 辨析</option></select>')
-   +FR('来源话术',(c?'<a class="link" data-act="cView" data-id="'+c.id+'">'+c.id+' '+esc(c.title)+'</a>':'<span class="hint">未关联</span>')+' <select data-wc="qfset" data-k="src"><option value="">更换…</option>'+kpMounted(kp(QF.kp)||{id:''}).map(x=>'<option value="'+x.id+'">'+x.id+' '+esc(x.title)+'</option>').join('')+'</select>',{h:'从该知识点已挂载的内容里选;出题依据'})
    +(chk.length?chk.map(x=>'<div class="chk must"><b>!</b><span>'+esc(x)+'(定稿前必须补)</span></div>').join(''):'<div class="chk ok"><b>✓</b><span>可以定稿</span></div>')
    +'</div>'}
 document.addEventListener('input',e=>{const el=e.target;if(!QF||!el.dataset)return;if(el.dataset.qf)QF[el.dataset.qf]=el.value;if(el.dataset.qfO!==undefined)QF.opts[+el.dataset.qfO]=el.value});

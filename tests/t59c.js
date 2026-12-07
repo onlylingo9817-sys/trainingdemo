@@ -22,7 +22,7 @@ CK('就绪度拆分出理论达标率与综合胜任率',split.theoryPassRate>=s
 UI.page='effect';UI.tab.effect='人员就绪度';render();
 CK('就绪度页面渲染理论达标率、综合胜任率与门店巡检表',/理论达标率/.test(tx())&&/综合胜任率/.test(tx())&&/门店实操口径异常巡检/.test(tx()));
 UI.page='student';UI.stuMid=l0.mid;render();
-CK('学员详情页展示双轨能力状态表（理论分/实战态/5态/置信度）',/双轨能力状态/.test(tx())&&/置信度/.test(tx()));
+CK('学员详情页展示双轨能力状态表（理论分/实战态/状态/证据完整度）',/双轨能力状态/.test(tx())&&/证据完整度/.test(tx()));
 /* 3. 调优降维：无热切换权重与 DID */
 UI.page='effect';UI.tab.effect='调优与结项';UI.tab.tune='诊断';render();
 CK('调优页 tabs 收敛为 诊断 / 行动追踪 / 季度口径版本 / 结项',/行动追踪/.test(tx())&&/季度口径版本/.test(tx())&&!/前后对比/.test(tx()));

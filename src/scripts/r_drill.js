@@ -90,13 +90,15 @@ function pgDrForm(){
   const c=DF.src&&content(DF.src);const chk=drHard(Object.assign({},DF,{turns:DF.turns.map(t=>({say:t.say,ref:t.ref,must:drParse(t.mustT),idea:drParse(t.ideaT),emo:[]}))}));
   const dockHtml='<!--DOCK_START--><div class="dock"><span class="sp"></span><button class="btn" data-act="drCancel">取消</button><button class="btn" data-act="drSave" data-s="0">保存草稿</button><button class="btn pri" data-act="drSave" data-s="1">保存并定稿</button></div><!--DOCK_END-->';
   return crumb('<a data-act="go" data-p="content">内容中心</a> / 演练 / '+(DF._new?'新增':DF.id))+dockHtml+'<div class="ph"><h2>'+(DF._new?'新增演练':'编辑 '+DF.id)+'</h2></div>'
-   +'<div class="card frm">'+FR('名称','<input type="text" data-df="name" value="'+esc(DF.name)+'" placeholder="如:客户说"你们比 GLC 贵"" style="width:100%;max-width:420px">',{req:1})
+   +'<div class="card frm"><h3 class="p27-step-hd">第 1 步 · 演练场景与评分依据 <span class="hint">先定知识点、来源话术和适用车系/年款</span></h3>'
+   +FR('名称','<input type="text" data-df="name" value="'+esc(DF.name)+'" placeholder="如:客户说"你们比 GLC 贵"" style="width:100%;max-width:420px">',{req:1})
    +FR('知识点','<select data-wc="dfset" data-k="kp">'+S.kps.map(k=>'<option value="'+k.id+'" '+(DF.kp===k.id?'selected':'')+'>'+esc(kpLabel(k))+(k.type==='技能型'?'':'(产品知识)')+'</option>').join('')+'</select>',{req:1,h:'销售动作类知识点(异议处理、探需…)最适合用演练来测'})
-   +FR('这场演练用于','<select data-wc="dfset" data-k="role"><option value="练习演练" '+(DF.role!=='锚定演练'?'selected':'')+'>巩固演练（不计过关）</option><option value="锚定演练" '+(DF.role==='锚定演练'?'selected':'')+'>过关情景演练（用于过关 / 复测）</option></select>',{req:1,h:'只有已定稿的过关情景演练计入过关与复测；新建默认巩固演练。'})
-   +FR('适用车系',typeof kpScopeFieldHtml==='function'?kpScopeFieldHtml(DF,kpDrillFormText(DF),'drScope'):'<span class="hint">通用</span>',{h:'绑到车系。脚本里写明某车系时，不会被抽进其他车系的演练。'})
-   +FR('场景','<select data-wc="dfset" data-k="scene">'+['展厅','试驾','外呼','客服'].map(x=>'<option '+(DF.scene===x?'selected':'')+'>'+x+'</option>').join('')+'</select>',{h:'场景属于这场演练，在这里维护；系统没有单独的“核心场景”对象。'})
+   +FR('来源话术（评分依据）',(c?'<a class="link" data-act="cView" data-id="'+c.id+'">'+c.id+' '+esc(c.title)+'</a>':'<span class="hint">未关联</span>')+' <select data-wc="dfset" data-k="src"><option value="">更换…</option>'+kpMounted(kp(DF.kp)||{id:''}).map(x=>'<option value="'+x.id+'">'+x.id+' '+esc(x.title)+'</option>').join('')+'</select>',{h:'先选参考话术，写必说点和思路点就有依据'})
+   +FR('这场演练用于','<select data-wc="dfset" data-k="role"><option value="练习演练" '+(DF.role!=='锚定演练'?'selected':'')+'>巩固演练（不计过关）</option><option value="锚定演练" '+(DF.role==='锚定演练'?'selected':'')+'>过关情景演练（用于过关 / 复测）</option></select>',{req:1,h:'只有已定稿的过关情景演练计入过关与复测'})
+   +FR('适用车系',typeof kpScopeFieldHtml==='function'?kpScopeFieldHtml(DF,kpDrillFormText(DF),'drScope'):'<span class="hint">通用</span>',{h:'绑到车系，避免跨车系错抽'})
+   +'<!--P27_DR_STEP2--></div><div class="card frm"><h3 class="p27-step-hd">第 2 步 · 编写客户对话回合 <span class="hint">客户怎么问 → 顾问必说点与思路点 → 参考回答</span></h3>'
+   +FR('场景','<select data-wc="dfset" data-k="scene">'+['展厅','试驾','外呼','客服'].map(x=>'<option '+(DF.scene===x?'selected':'')+'>'+x+'</option>').join('')+'</select>',{h:'场景属于这场演练，在这里维护；系统没有单独的“核心场景”对象'})
    +FR('客户画像','<input type="text" data-df="persona" value="'+esc(DF.persona)+'" placeholder="如:首购客户,拿 GLC 比价,有点犹豫" style="width:100%;max-width:420px">',{h:'学员开始前会看到,帮助进入情境'})
-   +FR('来源话术',(c?'<a class="link" data-act="cView" data-id="'+c.id+'">'+c.id+' '+esc(c.title)+'</a>':'<span class="hint">未关联</span>')+' <select data-wc="dfset" data-k="src"><option value="">更换…</option>'+kpMounted(kp(DF.kp)||{id:''}).map(x=>'<option value="'+x.id+'">'+x.id+' '+esc(x.title)+'</option>').join('')+'</select>',{h:'从该知识点已挂载的内容里选;评分依据'})
    +FR('回合','<div>'+th+'</div><button class="btn sm" data-act="drTurnAdd">+ 增加回合</button>',{req:1})
    +(chk.length?chk.slice(0,6).map(x=>'<div class="chk must"><b>!</b><span>'+esc(x)+'(定稿前必须补)</span></div>').join('')+(chk.length>6?'<div class="hint">还有 '+(chk.length-6)+' 项…</div>':''):'<div class="chk ok"><b>✓</b><span>可以定稿</span></div>')
    +'</div>'}

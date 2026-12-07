@@ -3,31 +3,35 @@
  * 原则：顶层不访问 S / UI。
  */
 
+const p27CarLabel=v=>v==='ALL'?'全车系':v;
+const p27YearLabel=v=>v==='ALL'?'全年款':v;
+const p27BindStatusLabel=s=>({active:'生效中',scheduled:'已预约接任',retired:'已退休'}[s]||s);
+
 /* ---------- 1. 三档变更发布弹窗 (L0 / L1 / L2 + L2 锚题前置硬门禁) ---------- */
 A.cPubChange=el=>{
   const c=content(el.dataset.id);if(!c)return;
   if(!usableC(c))return toast('请先审核定稿再执行变更发布','err');
   const aff=typeof p27AffectedAnchors==='function'?p27AffectedAnchors(c.id):[];
   const vis=c.visibility||(isPub(c)?'RETAIL_LIVE':'PROJECT_ONLY');
-  openDlg('变更发布 · '+c.title+' (v'+(c.ver||1)+')',
-    '<div class="hint" style="margin-bottom:10px">2027 简化状态机：发布时只需回答一个问题，系统自动处理版本、项目提醒与精准补学。</div>'
-    +'<div class="f"><label><b>*</b>发布级别</label><div class="in">'
-    +'<label style="display:block;margin-bottom:6px"><input type="radio" name="p27Lv" value="L0"> <b>L0 静默修正</b>（错别字/排版修正：不打扰一线、不重审锚题、不触发补学）</label>'
-    +'<label style="display:block;margin-bottom:6px"><input type="radio" name="p27Lv" value="L1" checked> <b>L1 重要更新</b>（话术打磨/补充案例：一线标「新版」，项目提示可同步）</label>'
-    +'<label style="display:block;margin-bottom:6px"><input type="radio" name="p27Lv" value="L2"> <b>L2 口径大改</b>（参数/价格/政策/安全变更：触发对应车型/年款顾问精准补学）</label>'
+  openDlg('更新并发布 · '+c.title+' (v'+(c.ver||1)+')',
+    '<div class="hint" style="margin-bottom:10px">发布时只需按 2 步回答，系统会自动决定要不要打扰一线顾问、以及是否要求重考。</div>'
+    +'<div class="f"><label><b>*</b>① 这次改了多大？</label><div class="in">'
+    +'<label style="display:block;margin-bottom:6px"><input type="radio" name="p27Lv" value="L0"> <b>小改错别字 / 排版</b>（L0：不打扰一线、不重审考题、不发补学）</label>'
+    +'<label style="display:block;margin-bottom:6px"><input type="radio" name="p27Lv" value="L1" checked> <b>优化讲法 / 补案例</b>（L1：一线显示「有新版」，不作废原成绩）</label>'
+    +'<label style="display:block;margin-bottom:6px"><input type="radio" name="p27Lv" value="L2"> <b>参数 / 政策大改</b>（L2：给对应车系的顾问下发定向补学与复测）</label>'
     +'</div></div>'
-    +'<div class="f"><label><b>*</b>可见范围</label><div class="in">'
-    +'<label style="margin-right:16px"><input type="radio" name="p27Vis" value="RETAIL_LIVE" '+(vis==='RETAIL_LIVE'?'checked':'')+'> 一线零售通可见（生效并上架）</label>'
-    +'<label><input type="radio" name="p27Vis" value="PROJECT_ONLY" '+(vis==='PROJECT_ONLY'?'checked':'')+'> 仅学习项目可引用</label>'
+    +'<div class="f"><label><b>*</b>② 谁能看到？</label><div class="in">'
+    +'<label style="margin-right:16px"><input type="radio" name="p27Vis" value="RETAIL_LIVE" '+(vis==='RETAIL_LIVE'?'checked':'')+'> 一线零售通可见（展厅可直接查）</label>'
+    +'<label><input type="radio" name="p27Vis" value="PROJECT_ONLY" '+(vis==='PROJECT_ONLY'?'checked':'')+'> 仅学习项目可用（不放展厅速查）</label>'
     +'</div></div>'
-    +(aff.length?'<div class="tag warn" id="p27_l2_gate" style="display:block;white-space:normal;line-height:1.8;padding:8px 12px;margin-top:8px">L2 门禁提示：当前有 <b>'+aff.length+'</b> 道引用该内容的核心锚题仍关联旧版本（'+aff.map(q=>esc(q.id)).join('、')+'）。若选「L2 口径大改」，必须先核对同步这些锚题，禁止带着旧题触发复测。 <button class="btn sm pri" data-act="cPubSyncAnchors" data-id="'+c.id+'" style="margin-left:8px">一键核对并同步锚题</button></div>'
-      :'<div class="chk ok" style="margin-top:8px"><b>✓</b><span>关联锚题均已对齐当前版本 v'+(c.ver||1)+'</span></div>')
-    +'<div class="f" style="margin-top:10px"><label>变更说明</label><div class="in"><input id="p27_pub_note" placeholder="简述本次调整要点（选填）" style="width:100%"></div></div>',
+    +(aff.length?'<div class="tag warn" id="p27_l2_gate" style="display:block;white-space:normal;line-height:1.8;padding:8px 12px;margin-top:8px">发布前请先核对 <b>'+aff.length+'</b> 道核心考题：内容口径变了，这些考题还在考旧版本（'+aff.map(q=>esc(q.id)).join('、')+'）。若选「参数/政策大改」，请先点击同步核对后再发给一线复测。 <button class="btn sm pri" data-act="cPubSyncAnchors" data-id="'+c.id+'" style="margin-left:8px">一键核对并同步考题</button></div>'
+      :'<div class="chk ok" style="margin-top:8px"><b>✓</b><span>关联核心考题均已对齐当前版本 v'+(c.ver||1)+'</span></div>')
+    +'<div class="f" style="margin-top:10px"><label>给一线的变更说明</label><div class="in"><input id="p27_pub_note" placeholder="用一句大白话说明改了哪里（选填）" style="width:100%"></div></div>',
     '<button class="btn" data-act="close">取消</button><button class="btn pri" data-act="cPubChangeOk" data-id="'+c.id+'">确认发布</button>',true);
 };
 A.cPubSyncAnchors=el=>{
   const n=typeof p27SyncAnchorsForL2==='function'?p27SyncAnchorsForL2(el.dataset.id):0;
-  toast('已核对同步 '+n+' 道受影响核心锚题，L2 发布门禁已解除','ok');
+  toast('已核对同步 '+n+' 道受影响核心考题，可以继续发布了','ok');
   A.cPubChange(el);
 };
 A.cPubChangeOk=el=>{
@@ -40,25 +44,27 @@ A.cPubChangeOk=el=>{
   if(res.blocked)return toast(res.reason,'err');
   if(res.error)return toast(res.error,'err');
   closeDlg();
-  toast('已按 '+lv+' 发布'+(res.tasksAdded?'，精准触发 '+res.tasksAdded+' 条补学任务':''),'ok');
+  toast('已发布（'+lv+'）'+(res.tasksAdded?'，精准下发 '+res.tasksAdded+' 条补学任务':''),'ok');
   render();
 };
 
-/* ---------- 2. AI 变更包弹窗（从产品/政策文本一键生成讲解+3锚题+1演练草稿） ---------- */
+/* ---------- 2. 新品 / 政策更新助手（AI 变更包弹窗：3 步清晰引导） ---------- */
 A.p27AiPackOpen=()=>{
   const cur=(UI&&UI.sel&&UI.sel.p27AiDraft)||null;
   const cars=(typeof KP_SERIES_V12!=='undefined'?KP_SERIES_V12:['SU7','YU7','澎程 N70','澎程 N90']);
   const years=(typeof KP_YEARS!=='undefined'?KP_YEARS:['演示年款A','演示年款B']);
-  openDlg('AI 变更包生产助手',
-    '<div class="hint" style="margin-bottom:10px">输入新版产品手册或政策变更摘要，系统自动匹配受影响知识点基线并一次产出：<b>1 份主讲解草稿 + 3 道锚题草稿 + 1 个演练脚本草稿</b>。</div>'
-    +'<div class="fgrid" style="margin-bottom:10px"><div class="fld"><label>适用车系</label><select id="p27_ai_car"><option value="全部车型">通用 / 全部车系</option>'+cars.map(c=>'<option>'+esc(c)+'</option>').join('')+'</select></div>'
+  openDlg('新品 / 政策更新助手（AI 变更包）',
+    '<div class="p27-obs-steps"><span><b>第 1 步</b> 粘贴变更要点</span><i>→</i><span><b>第 2 步</b> 核对草稿预览</span><i>→</i><span><b>第 3 步</b> 一键入库草稿</span></div>'
+    +'<div class="hint" style="margin-bottom:10px">适合新车上新或政策变更时使用：先选车系年款并粘贴文档要点，AI 自动帮你把「主讲解 + 3 道考题 + 1 个演练」一次写好草稿。</div>'
+    +'<div class="fgrid" style="margin-bottom:10px"><div class="fld"><label>适用车系</label><select id="p27_ai_car"><option value="全部车型">全车系通用</option>'+cars.map(c=>'<option>'+esc(c)+'</option>').join('')+'</select></div>'
     +'<div class="fld"><label>适用年款</label><select id="p27_ai_yr">'+years.map(y=>'<option>'+esc(y)+'</option>').join('')+'</select></div></div>'
-    +'<div class="f"><label><b>*</b>变更文档摘要</label><div class="in"><textarea id="p27_ai_txt" style="width:100%;min-height:80px" placeholder="例如：2027 款续航口径与国补置换政策更新，新增 800V 补能与电池安全边界说明">续航口径与国补置换政策口径更新，明确 800V 补能条件与配置边界。</textarea></div></div>'
-    +'<div style="margin-bottom:10px"><button class="btn pri" data-act="p27AiPackGen">识别受影响基线并生成草稿包</button></div>'
-    +(cur?'<div class="card" style="background:#fafbfc;margin:0"><b>草稿包预览</b>'
-      +'<div class="hint" style="margin:6px 0">命中知识点：'+cur.kps.map(k=>esc(k.code+' '+k.name)).join('、')+' · 车系：'+(cur.carScope.join('、')||'通用')+' · 年款：'+cur.yearScope.join('、')+'</div>'
-      +'<div style="font-size:12.5px;line-height:1.7"><div><b>讲解：</b>'+esc(cur.lectureDraft.title)+'</div><div><b>锚题：</b>'+cur.quizDrafts.length+' 道草稿题</div><div><b>演练：</b>'+esc(cur.drillDraft.name)+'</div></div></div>':''),
-    '<button class="btn" data-act="close">关闭</button>'+(cur?'<button class="btn pri" data-act="p27AiPackCommit">一键入库为草稿</button>':''),true);
+    +'<div class="f"><label><b>*</b>第 1 步：粘贴更新要点</label><div class="in"><textarea id="p27_ai_txt" style="width:100%;min-height:80px" placeholder="例如：2027 款续航口径与国补置换政策更新，新增 800V 补能与电池安全边界说明">续航口径与国补置换政策口径更新，明确 800V 补能条件与配置边界。</textarea></div></div>'
+    +'<div style="margin-bottom:10px"><button class="btn pri" data-act="p27AiPackGen">第 1 步完成 · 生成草稿包预览</button></div>'
+    +(cur?'<div class="card" style="background:#fafbfc;margin:0"><b>第 2 步 · 核对 AI 生成的草稿包</b>'
+      +'<div class="hint" style="margin:6px 0">自动匹配知识点：'+cur.kps.map(k=>esc(k.code+' '+k.name)).join('、')+' · 车系：'+(cur.carScope.join('、')||'全车系')+' · 年款：'+cur.yearScope.join('、')+'</div>'
+      +'<div style="font-size:12.5px;line-height:1.7"><div><b>主讲解草稿：</b>'+esc(cur.lectureDraft.title)+'</div><div><b>核心考题草稿：</b>'+cur.quizDrafts.length+' 道选择题</div><div><b>情景演练草稿：</b>'+esc(cur.drillDraft.name)+'</div></div></div>'
+      :'<div class="hint" style="padding:10px;background:#fafbfc;border-radius:8px">第 2 步预览区：点上方按钮生成草稿后，可在这里核对并一键入库。</div>'),
+    '<button class="btn" data-act="close">关闭</button>'+(cur?'<button class="btn pri" data-act="p27AiPackCommit">第 3 步 · 一键入库为草稿</button>':''),true);
 };
 A.p27AiPackGen=()=>{
   const txt=(($('#p27_ai_txt')||{}).value||'').trim();
@@ -73,33 +79,33 @@ A.p27AiPackCommit=()=>{
   const r=p27CommitChangePack(pkg);
   delete UI.sel.p27AiDraft;
   closeDlg();
-  toast('已入库草稿包：讲解 '+r.cid+' + '+r.qIds.length+' 道锚题 + 演练 '+r.did,'ok');
+  toast('已入库草稿包：讲解 '+r.cid+' + '+r.qIds.length+' 道考题 + 演练 '+r.did,'ok');
   render();
 };
 
-/* ---------- 3. 知识点总览 & 详情增强（车型×年款基线克隆、主讲解排期接任、多点 Rubric） ---------- */
+/* ---------- 3. 知识点总览 & 详情增强（车型×年款基线克隆、主讲解排期接任、多点演练） ---------- */
 A.p27CloneYear=()=>{
   const fromY=(typeof KP_YEARS!=='undefined'&&KP_YEARS[0])||'演示年款A';
   const toY='演示年款C(2027)';
   const res=p27CloneYearBaseline(fromY,toY);
-  toast('已从「'+fromY+'」克隆 '+res.added+' 条基线与 '+res.bindings+' 条待确认资产绑定到「'+toY+'」','ok');
+  toast('已从「'+fromY+'」复制 '+res.added+' 条覆盖规则与 '+res.bindings+' 条待核对讲解到「'+toY+'」','ok');
   render();
 };
 A.p27SchedOpen=el=>{
   const k=kp(el.dataset.id);if(!k)return;
   const cs=(S.contents||[]).filter(c=>c.st==='已定稿'&&c.kpMap!=='待整理');
-  openDlg('主讲解过期接任排期 · '+k.name,
-    '<div class="hint" style="margin-bottom:10px">提前指定主讲解的接任版本与生效日期，到期自动无缝切换，不再让知识点瞬间变红。</div>'
+  openDlg('预约主讲解到期接任 · '+k.name,
+    '<div class="hint" style="margin-bottom:10px">提前指定主讲解过期后的新接任内容，到日期后系统自动无缝切换，避免知识点突然断档。</div>'
     +'<div class="f"><label><b>*</b>接任主讲解内容</label><div class="in"><select id="p27_sc_c" style="width:100%">'+cs.slice(0,40).map(c=>'<option value="'+c.id+'">'+esc(c.id+' · '+c.title)+'</option>').join('')+'</select></div></div>'
-    +'<div class="f"><label><b>*</b>生效日期</label><div class="in"><input type="date" id="p27_sc_dt" value="'+addDays(today,1)+'"></div></div>',
-    '<button class="btn" data-act="close">取消</button><button class="btn pri" data-act="p27SchedSave" data-id="'+k.id+'">排期接任</button>');
+    +'<div class="f"><label><b>*</b>切换生效日期</label><div class="in"><input type="date" id="p27_sc_dt" value="'+addDays(today,1)+'"></div></div>',
+    '<button class="btn" data-act="close">取消</button><button class="btn pri" data-act="p27SchedSave" data-id="'+k.id+'">确认预约</button>');
 };
 A.p27SchedSave=el=>{
   const cid=($('#p27_sc_c')||{}).value;
   const dt=($('#p27_sc_dt')||{}).value||addDays(today,1);
   if(!cid)return toast('请选择接任内容','err');
   p27SchedulePrimary(el.dataset.id,'ALL','ALL',cid,dt);
-  closeDlg();toast('已排期 '+dt+' 由 '+cid+' 接任主讲解','ok');render();
+  closeDlg();toast('已预约 '+dt+' 由 '+cid+' 自动接任主讲解','ok');render();
 };
 
 (function(){
@@ -113,8 +119,8 @@ A.p27SchedSave=el=>{
       const noFb=bl.filter(b=>b.allowFallback===false).length;
       const bnd=(S.bindings||[]).filter(b=>b.role==='primary'&&b.status==='active').length;
       const sched=(S.bindings||[]).filter(b=>b.status==='scheduled').length;
-      const card='<div class="card p27-bl-card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">车型 × 年款基线底座</h3><span class="tag ok">通用通配行 '+genN+'</span><span class="tag blue">车系×年款 '+specN+'</span><span class="tag warn">禁旧款兜底 '+noFb+'</span><span class="tag">主讲解绑定 '+bnd+(sched?' · 排期接任 '+sched:'')+'</span><span class="sp"></span><button class="btn sm" data-act="p27AiPackOpen">AI 变更包</button><button class="btn sm pri" data-act="p27CloneYear">克隆新年款基线</button></div>'
-        +'<div class="hint" style="margin-top:6px">通用类知识点采用 (ALL, ALL) 通配基线防笛卡尔积爆炸；产品事实 P0 基线默认禁止旧年款自动兜底。</div></div>';
+      const card='<div class="card p27-bl-card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">车型与年款覆盖规则 <span class="hint">基线底座</span></h3><span class="tag ok">全车系通用 '+genN+' 条</span><span class="tag blue">分车系年款 '+specN+' 条</span><span class="tag warn">禁旧年款冒充 '+noFb+' 条</span><span class="tag">生效中主讲解 '+bnd+(sched?' · 已预约接任 '+sched:'')+'</span><span class="sp"></span><button class="btn sm" data-act="p27AiPackOpen">新品/政策更新助手</button><button class="btn sm pri" data-act="p27CloneYear">复制配置到新年款</button></div>'
+        +'<div class="hint" style="margin-top:6px">通用类知识全车系共用 1 条规则；具体车型参数默认禁止拿旧年款资料自动顶替新年款。</div></div>';
       return html.indexOf('<div class="ux-note">')>=0?html.replace('<div class="ux-note">',card+'<div class="ux-note">'):card+html;
     };
   }
@@ -126,9 +132,9 @@ A.p27SchedSave=el=>{
       const bls=(S.baselines||[]).filter(b=>b.kpId===k.id);
       const bnds=(S.bindings||[]).filter(b=>b.kpId===k.id&&b.role==='primary');
       const rbs=typeof p27DrillsForKp==='function'?p27DrillsForKp(k.id):[];
-      const extra='<div class="card p27-kp-card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><h3 style="margin:0">基线绑定与接任排期</h3><span class="tag blue">基线 '+bls.length+' 行</span><span class="sp"></span><button class="btn sm" data-act="p27SchedOpen" data-id="'+k.id+'">排期主讲解接任</button></div>'
-        +(bnds.length?'<div class="tw"><table class="t"><tr><th>范围</th><th>绑定内容</th><th>状态</th><th>生效日</th></tr>'+bnds.slice(0,6).map(b=>{const c=content(b.assetId);return '<tr><td>'+esc(b.car)+' / '+esc(b.year)+'</td><td>'+esc(c?c.title:b.assetId)+'</td><td><span class="tag '+(b.status==='active'?'ok':b.status==='scheduled'?'blue':'')+'">'+esc(b.status)+(b.needConfirm?' · 待核':'')+'</span></td><td class="hint">'+esc(b.effectiveAt||'')+'</td></tr>'}).join('')+'</table></div>':'<div class="hint">暂无主讲解绑定记录</div>')
-        +(rbs.length?'<div class="hint" style="margin-top:8px">多点演练 Rubric：'+rbs.map(d=>esc(d.name)+'（权重 '+Math.round((d.rubricWeight||1)*100)+'%）').join(' · ')+'</div>':'')
+      const extra='<div class="card p27-kp-card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><h3 style="margin:0">主讲解覆盖与到期接任</h3><span class="tag blue">覆盖规则 '+bls.length+' 条</span><span class="sp"></span><button class="btn sm" data-act="p27SchedOpen" data-id="'+k.id+'">预约主讲解接任</button></div>'
+        +(bnds.length?'<div class="tw"><table class="t"><tr><th>适用范围</th><th>主讲解内容</th><th>状态</th><th>生效日</th></tr>'+bnds.slice(0,6).map(b=>{const c=content(b.assetId);return '<tr><td>'+esc(p27CarLabel(b.car))+' / '+esc(p27YearLabel(b.year))+'</td><td>'+esc(c?c.title:b.assetId)+'</td><td><span class="tag '+(b.status==='active'?'ok':b.status==='scheduled'?'blue':'')+'">'+esc(p27BindStatusLabel(b.status))+(b.needConfirm?' · 待核对':'')+'</span></td><td class="hint">'+esc(b.effectiveAt||'')+'</td></tr>'}).join('')+'</table></div>':'<div class="hint">暂无主讲解绑定记录</div>')
+        +(rbs.length?'<div class="hint" style="margin-top:8px">关联情景演练（一场演练可同时评估多个点）：'+rbs.map(d=>esc(d.name)+'（占比 '+Math.round((d.rubricWeight||1)*100)+'%）').join(' · ')+'</div>':'')
         +'</div>';
       return html.indexOf('<div class="dgrid">')>=0?html.replace('<div class="dgrid">',extra+'<div class="dgrid">'):html+extra;
     };
@@ -155,13 +161,15 @@ function p27RnObsHtml(){
   const list=kps.length?kps:(S.kps||[]).filter(k=>k.st==='启用').slice(0,4);
   const st=R.obs30||(R.obs30={mid:learners[0]?learners[0].mid:'',kpId:list[0]?list[0].id:'',grade:'独立完成',note:''});
   const recent=(S.obs||[]).slice(-4).reverse();
+  const mean={独立完成:'直接过关',提示后完成:'发巩固练习',未完成:'安排补学'}[st.grade||'独立完成'];
   return rnav('30 秒实操打卡',true)+'<div class="rx-wrap">'
     +'<div class="rx-card"><div class="rx-card-h"><b>极简 3 步实操观察</b><span class="tag ok">≤30秒</span></div>'
-    +'<div class="hint" style="margin-bottom:8px">选学员 → 选高频场景 → 点 3 态（可附 10 秒语音备注），不打多维复杂分数表。观察人自动记当前带教/店长「'+esc(ME.name)+'」。</div>'
-    +'<div style="margin-bottom:8px"><label style="font-size:12px;color:#666">① 学员</label><select id="p27_ob_mid" style="width:100%;margin-top:4px;padding:6px;border:1px solid #e5e6eb;border-radius:8px">'+learners.map(p=>'<option value="'+p.mid+'" '+(st.mid===p.mid?'selected':'')+'>'+esc(p.name)+' · '+esc(p.store)+'</option>').join('')+'</select></div>'
-    +'<div style="margin-bottom:8px"><label style="font-size:12px;color:#666">② 高频场景知识点</label><select id="p27_ob_kp" style="width:100%;margin-top:4px;padding:6px;border:1px solid #e5e6eb;border-radius:8px">'+list.map(k=>'<option value="'+k.id+'" '+(st.kpId===k.id?'selected':'')+'>'+esc(k.code+' · '+k.name)+'</option>').join('')+'</select></div>'
-    +'<div style="margin-bottom:8px"><label style="font-size:12px;color:#666">③ 三态结果</label><div style="display:flex;gap:6px;margin-top:4px">'
-    +['独立完成','提示后完成','未完成'].map(g=>'<button class="rb '+(st.grade===g?'':'gh')+'" data-act="p27ObsGrade" data-v="'+g+'">'+g+'</button>').join('')+'</div></div>'
+    +'<div class="p27-obs-steps"><span>1 选学员</span><i>→</i><span>2 选场景</span><i>→</i><span>3 选结果</span></div>'
+    +'<div class="hint" style="margin-bottom:8px">不填复杂打分表，现场随手记。观察人自动记当前带教/店长「'+esc(ME.name)+'」。</div>'
+    +'<div style="margin-bottom:8px"><label style="font-size:12px;color:#666">① 观察哪位学员</label><select id="p27_ob_mid" style="width:100%;margin-top:4px;padding:6px;border:1px solid #e5e6eb;border-radius:8px">'+learners.map(p=>'<option value="'+p.mid+'" '+(st.mid===p.mid?'selected':'')+'>'+esc(p.name)+' · '+esc(p.store)+'</option>').join('')+'</select></div>'
+    +'<div style="margin-bottom:8px"><label style="font-size:12px;color:#666">② 刚观察的实战场景</label><select id="p27_ob_kp" style="width:100%;margin-top:4px;padding:6px;border:1px solid #e5e6eb;border-radius:8px">'+list.map(k=>'<option value="'+k.id+'" '+(st.kpId===k.id?'selected':'')+'>'+esc(k.code+' · '+k.name)+'</option>').join('')+'</select></div>'
+    +'<div style="margin-bottom:6px"><label style="font-size:12px;color:#666">③ 现场表现（系统自动处理后续）</label><div style="display:flex;gap:6px;margin-top:4px">'
+    +['独立完成','提示后完成','未完成'].map(g=>'<button class="rb '+(st.grade===g?'':'gh')+'" data-act="p27ObsGrade" data-v="'+g+'">'+g+'</button>').join('')+'</div><div class="hint" style="margin-top:4px">当前选择「'+esc(st.grade||'独立完成')+'」：系统将自动<b>'+esc(mean)+'</b></div></div>'
     +'<input id="p27_ob_note" value="'+esc(st.note||'')+'" placeholder="可选：10 秒语音备注（如：试驾前未核对辅助驾驶边界）" style="width:100%;margin-bottom:8px;padding:6px 8px;border:1px solid #e5e6eb;border-radius:8px;box-sizing:border-box">'
     +'<button class="rb" style="width:100%" data-act="p27ObsSubmit">确认打卡</button></div>'
     +(recent.length?'<div class="rx-card"><b>最近打卡记录</b>'+recent.map(o=>'<div class="hint" style="margin-top:6px">'+esc(o.mid)+' · '+esc(o.kpId)+' · <b>'+esc(o.grade)+'</b> · 观察人 '+esc(o.observerName)+(o.voiceNote?'（'+esc(o.voiceNote)+'）':'')+'</div>').join('')+'</div>':'')

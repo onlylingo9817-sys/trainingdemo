@@ -40,6 +40,6 @@ const pkg=p27AiChangePack('2027 款续航口径与国补置换政策更新','SU7
 const cm=p27CommitChangePack(pkg);
 CK('AI 变更包一次生成 1 条讲解草稿 + 3 道锚题草稿 + 1 个演练草稿',!!cm&&S.contents.length===cLen+1&&S.qs.length===qLen+3&&S.drills.length===dLen+1);
 A.p27AiPackOpen();
-CK('工作台 AI 变更包弹窗可打开',/AI 变更包生产助手/.test(dlg()));
+CK('工作台新品/政策更新助手弹窗可打开',/新品 \/ 政策更新助手/.test(dlg()));
 closeDlg();
 }catch(e){L('ERR '+e.message+' @'+(e.stack||'').split('\n')[1])}

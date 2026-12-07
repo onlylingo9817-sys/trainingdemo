@@ -142,6 +142,7 @@ function pgStudent(){
   const mk=q=>packsOf(l.mid).length;
   const pks=packsOf(l.mid);
   const dualRows=(typeof p27MasteryEval==='function'?S.kps.filter(k=>k.st==='启用'&&k.pri==='P0').slice(0,6).map(k=>({k,ev:p27MasteryEval(l.mid,k)})):[]);
+  const confLbl=c=>({HIGH:'完整 (HIGH)',MEDIUM:'部分 (MEDIUM)',LOW:'仅线上测评 (LOW)'}[c]||c);
   return crumb('<a data-act="go" data-p="effect" data-t="就绪度">就绪度</a> / '+esc(l.name))
    +'<div class="ph"><h2>'+esc(l.name)+' '+v23ChampTag(l.mid)+' <span class="hint" style="font-weight:400">'+esc(l.store)+' · '+l.tier+' · 入职 '+l.hire+' 天</span></h2><div>'+V23_SIM+'</div></div>'
    +'<div class="card"><div class="stu-hero"><div class="stu-av">'+esc(l.name.slice(0,1))+'</div>'
@@ -153,7 +154,7 @@ function pgStudent(){
     +'<div>未关闭错题<b style="color:'+(mo.filter(m=>m.status!=='closed').length?'#c8323a':'')+'">'+mo.filter(m=>m.status!=='closed').length+'</b></div>'
     +'<div>学习包<b style="font-size:13px">'+pks.length+' 个</b></div>'
     +'</div><div class="hint" style="margin-top:6px">判定按「'+l.tier+'」档:及格线 '+v23Goal(l.tier).pass+' · 优秀线 '+v23Goal(l.tier).good+'(目标达成率)'+(v23ChampOf(l.mid)?';当期销冠(' + v23ChampPeriod() + ' 期),按月滚动评定,可进可出':'')+'</div></div>'+v23JudgeTag(r.ach,l.tier)+'</div></div>'
-   +(dualRows.length?'<div class="card"><h3>双轨能力状态 <span class="hint">理论分（锚题）与实战胜任态（演练/现场观察）分开表达 + 证据置信度</span></h3><div class="tw"><table class="t"><tr><th>重点知识点</th><th>理论掌握分</th><th>实战胜任态</th><th>综合 5 态</th><th>置信度</th></tr>'+dualRows.map(d=>'<tr><td><a class="link" data-act="kpOpen" data-id="'+d.k.id+'">'+esc(d.k.name)+'</a></td><td>'+(d.ev.theoryScore==null?'—':d.ev.theoryScore)+'</td><td>'+esc(d.ev.practiceState)+'</td><td><span class="tag '+(d.ev.status5==='已胜任'?'ok':d.ev.status5==='会背待验证'?'blue':'warn')+'">'+esc(d.ev.status5)+'</span></td><td><span class="tag">'+esc(d.ev.confidence)+'</span></td></tr>').join('')+'</table></div></div>':'')
+   +(dualRows.length?'<div class="card"><h3>双轨能力状态 <span class="hint">理论分（锚题）与实战胜任态（演练/现场观察）分开表达 + 证据完整度</span></h3><div class="tw"><table class="t"><tr><th>重点知识点</th><th>理论掌握分</th><th>实战胜任态</th><th>综合状态</th><th>证据完整度</th></tr>'+dualRows.map(d=>'<tr><td><a class="link" data-act="kpOpen" data-id="'+d.k.id+'">'+esc(d.k.name)+'</a></td><td>'+(d.ev.theoryScore==null?'—':d.ev.theoryScore)+'</td><td>'+esc(d.ev.practiceState)+'</td><td><span class="tag '+(d.ev.status5==='已胜任'?'ok':d.ev.status5==='会背待验证'?'blue':'warn')+'">'+esc(d.ev.status5)+'</span></td><td><span class="tag">'+esc(confLbl(d.ev.confidence))+'</span></td></tr>').join('')+'</table></div></div>':'')
    +'<div class="rd-grid"><div class="card"><h3>画像雷达 <span class="hint">实线 = 当前,虚线 = 目标等级</span></h3>'
      +'<div class="rd-radar">'+v23Radar(radarItems)+'<div class="rd-legend">'+r.items.map(i=>'<div><i style="background:'+v23RdyColor(i.mean)+'"></i>'+esc(i.item.label)+' <span class="hint">'+i.item.weight+'% · '+(i.mean==null?'无证据':Math.round(i.mean))+'/'+i.item.target+'</span></div>').join('')+'</div></div></div>'
      +'<div class="card"><h3>业务结果(周度漏斗)</h3>'
@@ -334,7 +335,7 @@ function pgTune(){
   const aps=S.actPacks||[];
   let b='';
   if(sub==='诊断'){
-    b=srcBar('保留 5 层诊断树：触达 → 内容 → 练习与实战脱节 → 画像 → 度量。<b>取消每周热切换权重与小样本 DID</b>：诊断发现「会背不会用」后直接派发专项业务行动包，并追踪过程指标改善。')
+    b=srcBar('① 诊断找卡点 → ② 派发专项练习 → ③ 在「行动追踪」看过程改善。<b>取消每周权重热切换与小样本 DID</b>，保持考纲稳定。')
      +'<div class="card"><h3>诊断树 <span class="hint">'+(hit.length?'命中 '+hit.length+' 层,最可能是第 '+hit[0].no+' 层':'各层均正常')+'</span></h3>'
      +dl.map(x=>'<div class="tn-l '+(x.ok==='bad'?'hit':'')+'">'
        +'<div class="no">'+x.no+'</div>'

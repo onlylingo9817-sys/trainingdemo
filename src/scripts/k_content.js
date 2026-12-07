@@ -199,24 +199,34 @@ function cBodyHtml(c,snap){
   return '<dl class="kv"><dt>'+((snap?snap.type:c.type)==='图文'?'内容':'课程简介')+'</dt><dd>'+spl(b.outline).map(x=>'<div>'+esc(x)+'</div>').join('')+'</dd></dl>'}
 function diffHtml(a,b){const A_=new Set(a),B_=new Set(b);return a.filter(x=>!B_.has(x)).map(x=>'<div style="background:#fdecec;color:#b42318;text-decoration:line-through;padding:2px 8px;margin:2px 0;border-radius:4px">'+esc(x)+'</div>').join('')+b.map(x=>A_.has(x)?'<div style="padding:2px 8px;margin:2px 0;color:#667085">'+esc(x)+'</div>':'<div style="background:#e8f8f1;color:#087443;padding:2px 8px;margin:2px 0;border-radius:4px">+ '+esc(x)+'</div>').join('')}
 function cActions(c){
-  const B=(l,a,cls)=>'<button class="btn '+(cls||'')+'" data-act="'+a+'" data-id="'+c.id+'">'+l+'</button>';let h='';
-  if(c.st==='草稿'&&canEditC(c))h+=B('提交审核','cSubmit','pri');
-  if(c.st==='审核中'&&c.rK===UI.role.k)h+=B('审核','cReview','pri');
+  const B=(l,a,cls)=>'<button class="btn '+(cls||'')+'" data-act="'+a+'" data-id="'+c.id+'">'+l+'</button>';
+  const pri=[];const more=[];
+  if(c.st==='草稿'&&canEditC(c)){pri.push(B('提交审核','cSubmit','pri'));pri.push(B('继续编辑','cEdit'))}
+  if(c.st==='审核中'&&c.rK===UI.role.k)pri.push(B('去审核','cReview','pri'));
   if(usableC(c)){
-    if(['hq','region'].includes(UI.role.type))h+=B('做成学习任务','cToProject','pri');
-    if(canEditC(c)&&pubOf(c)!=='已上架')h+=B(pubOf(c)==='待上架'?'改发布计划':'上架零售通','cPub');
-    if(canEditC(c)&&pubOf(c)==='已上架')h+=B('更新上架','cPub');
-    if(canEditC(c))h+=B('变更发布(L0/L1/L2)','cPubChange');
-    if(canEditC(c)&&pubOf(c)==='已上架')h+=B('下架','cUnpub','err');
+    if(canEditC(c)){
+      if(isPub(c))pri.push(B('更新并发布','cPubChange','pri'));
+      else pri.push(B('上架到零售通','cPub','pri'));
+    }
+    if(['hq','region'].includes(UI.role.type))pri.push(B('做成学习任务','cToProject'));
+    if(canEditC(c)&&c.st!=='审核中')pri.push(B('编辑修订','cEdit'));
+    if(canEditC(c)){
+      if(isPub(c))more.push(B('更新上架设置','cPub'));
+      else more.push(B('变更发布(L0/L1/L2)','cPubChange'));
+      if(isPub(c))more.push(B('从零售通下架','cUnpub','err'));
+      more.push(B('改版(新建草稿)','cRevise'));
+      more.push(B(c.expire?'续期有效期':'设置有效期','cRenew'));
+    }
+  }else if(canEditC(c)&&c.st!=='审核中'&&c.st!=='草稿'){
+    pri.push(B('编辑','cEdit'));
   }
-  if(canEditC(c)&&c.st!=='审核中')h+=B('编辑','cEdit');
-  if(usableC(c)&&canEditC(c))h+=B('改版(新版本)','cRevise')+B(c.expire?'续期':'设置有效期','cRenew');
-  if(['hq','region'].includes(UI.role.type)&&(c.vis==='全国'||!canEditC(c)))h+=B('复制并属地化','cCopy');
-  if(UI.role.type==='region'&&usableC(c)&&canEditC(c)&&c.vis!=='全国'&&!(c.rec&&c.rec.st==='待总部审核'))h+=B('推荐到全国','cRec');
-  if(typeof rvStartBtn==='function')h+=rvStartBtn('content',c.id);
-  if(canEditC(c)&&c.st==='已定稿')h+=B('归档','cArchive');
-  if(c.st==='已归档'&&canEditC(c))h+=B('恢复到定稿','cRestore','pri');
-  return h}
+  if(['hq','region'].includes(UI.role.type)&&(c.vis==='全国'||!canEditC(c)))more.push(B('复制并属地化','cCopy'));
+  if(UI.role.type==='region'&&usableC(c)&&canEditC(c)&&c.vis!=='全国'&&!(c.rec&&c.rec.st==='待总部审核'))more.push(B('推荐到全国','cRec'));
+  if(typeof rvStartBtn==='function'){const rb=rvStartBtn('content',c.id);if(rb)more.push(rb)}
+  if(canEditC(c)&&c.st==='已定稿')more.push(B('归档停用','cArchive'));
+  if(c.st==='已归档'&&canEditC(c))pri.push(B('恢复到定稿','cRestore','pri'));
+  const moreHtml=more.length?'<details class="p27-more-acts"><summary class="btn">更多操作 ▾</summary><div class="p27-more-menu">'+more.join('')+'</div></details>':'';
+  return pri.join('')+moreHtml}
 function pgContentDetail(){
   cSweep();const c=content(UI.cid);if(!c||!visC(c)){UI.page='content';return pgContent()}
   if(c.html&&c.body&&!c.body.htmlCourse){c.body.htmlCourse=true;c.body.plain=c.body.plain||htmlCourseText(htmlCoursePlain(c.html));c.body.sourceText=c.body.sourceText||c.body.plain}

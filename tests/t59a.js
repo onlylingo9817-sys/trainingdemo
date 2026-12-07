@@ -35,7 +35,7 @@ const okRes=p27AddObs({mid:'2025001',kpId:'XM-S03',observerId:'hq:liuxiang',obse
 CK('有效现场观察写入 S.obs 且 counted=true',okRes.ok&&okRes.rec.counted===true&&S.obs.some(o=>o.id===okRes.rec.id));
 /* 5. 总览与详情展示 */
 UI.page='catalog';UI.tab.catalog='总览';render();
-CK('知识点总览渲染车型×年款基线底座与克隆按钮',/车型 × 年款基线底座/.test(tx())&&/克隆新年款基线/.test(tx()));
+CK('知识点总览渲染车型与年款覆盖规则与克隆按钮',/车型与年款覆盖规则/.test(tx())&&/复制配置到新年款/.test(tx()));
 UI.page='kp';UI.kid='XM-B01';render();
-CK('知识点详情展示基线绑定与接任排期卡片',/基线绑定与接任排期/.test(tx())&&/排期主讲解接任/.test(tx()));
+CK('知识点详情展示主讲解覆盖与到期接任卡片',/主讲解覆盖与到期接任/.test(tx())&&/预约主讲解接任/.test(tx()));
 }catch(e){L('ERR '+e.message+' @'+(e.stack||'').split('\n')[1])}

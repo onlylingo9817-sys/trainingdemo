@@ -174,6 +174,10 @@ function aiContentText(){
 function aiContentKpAdviceHtml(){
   if(typeof C==='undefined'||!C)return '';
   const text=aiContentText();
+  const hasContent=!!(String(C.title||'').trim()||String(C.intro||'').trim()||(C.spin&&SPIN_K.some(k=>String(C.spin[k]||'').trim()))||(C.items&&C.items.some(x=>String(x||'').trim()))||C.html);
+  if(!hasContent&&!(C.kps||[]).length){
+    return aiFieldBox('AI 推荐知识点','<div class="hint">先在「第 1 步」填写标题和正文，AI 会根据内容自动匹配并推荐知识点。</div>','cKpAdv');
+  }
   const rec=aiRecommendKps(text,{car:C.car,limit:3}).filter(x=>!(C.kps||[]).includes(x.kp.id)&&!(C.__aiIgnoreKps||[]).includes(x.kp.id));
   const hard=[];
   if((C.kps||[]).length>1&&!C.mainKp)hard.push('已挂多个知识点，但还没指定主讲解');
