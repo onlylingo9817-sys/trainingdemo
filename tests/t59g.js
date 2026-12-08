@@ -37,6 +37,30 @@ A.coachNote({dataset:{id:retestTk.id},value:'已完成现场带教观察'});
 CK('检核勾选2项+填记录后底部状态实时刷新为「可以进入陪跑」',/可以进入陪跑/.test(document.querySelector('#coach_go_hint').innerText));
 A.tGoSave({dataset:{id:retestTk.id}});
 CK('复测阶段回头保存检核，状态保持复测绝不倒退回「陪跑」',retestTk.st==='复测',retestTk.st);
+/* P0+P1 新增：全量 KP 搜索 + 本店重点名单 + 一键派发定向补学 */
+A.coachTab({dataset:{id:retestTk.id,v:'计划'}});
+CK('计划页支持全量 KP 搜索与本店重点辅导名单',!!document.querySelector('#dlg #coach_kp_q')&&/本店重点辅导名单/.test(dlg()));
+const t0=(S.tasks||[]).length;
+A.coachDispatchRem({dataset:{id:retestTk.id}});
+CK('一键派发定向补学真实写入 S.tasks（或已去重）',(S.tasks||[]).length>=t0&&/派发定向补学/.test(retestTk.log[0].act));
+/* P0+P1 新增：复测页三层证据对照 + 不自动预填虚假改善值 */
+const origPost=retestTk.post;
+retestTk.post=null;
+A.coachTab({dataset:{id:retestTk.id,v:'复测'}});
+const postInp=document.querySelector('#dlg #coach_post');
+CK('复测页展示三层证据对照且未复测时不预填虚假改善值',/三层证据对照/.test(dlg())&&/知识层/.test(dlg())&&/实战层/.test(dlg())&&postInp&&postInp.value==='');
+retestTk.post=origPost;
+/* P0+P1 新增：「暂不结案」保持原阶段不强制改为结案 */
+A.coachTab({dataset:{id:retestTk.id,v:'结案'}});
+document.querySelector('#dlg #coach_close_res').value='暂不结案';
+document.querySelector('#dlg #coach_close_why').value='样本偏少，延长一周观察';
+A.coachClose({dataset:{id:retestTk.id}});
+CK('选「暂不结案」提交后保留当前阶段，不再强行改为结案',retestTk.st==='复测',retestTk.st);
+/* P0+P1 新增：从辅导详情跳手机端 30 秒打卡自动预填目标 KP 并显示本店辅导卡 */
+A.coachGoObs({dataset:{id:retestTk.id,store:retestTk.store}});
+const rscrText=(document.querySelector('#rscr')||{}).innerText||'';
+CK('从辅导页跳手机端 30 秒打卡预填目标 KP 并显示本店正在辅导卡',R.page==='obs30'&&R.obs30.kpId===retestTk.kps[0]&&/本店正在辅导/.test(rscrText));
+document.body.dataset.end='pc';
 retestTk.store=origStore;
 closeDlg();
 }catch(e){L('ERR '+e.message+' @'+(e.stack||'').split('\n')[1])}

@@ -157,12 +157,32 @@ A.p27MissTopic=el=>{
 
 function p27RnObsHtml(){
   const learners=PEOPLE.filter(p=>p.mid!==ME.mid);
-  const kps=(S.kps||[]).filter(k=>k.st==='启用'&&['XM-S03','XM-S09','XM-S11','XM-O07'].includes(k.id));
-  const list=kps.length?kps:(S.kps||[]).filter(k=>k.st==='启用').slice(0,4);
-  const st=R.obs30||(R.obs30={mid:learners[0]?learners[0].mid:'',kpId:list[0]?list[0].id:'',grade:'独立完成',note:''});
+  const st=R.obs30||(R.obs30={mid:learners[0]?learners[0].mid:'',kpId:'',grade:'独立完成',note:''});
+  const curStore=st.store||(ME&&ME.store)||((PEOPLE.find(p=>p.mid===st.mid)||{}).store)||'';
+  const activeTk=(S.tickets||[]).find(t=>t.store===curStore&&t.st!=='结案')
+    ||(st.fromCoachId?(S.tickets||[]).find(t=>t.id===st.fromCoachId):null);
+  const baseIds=['XM-S03','XM-S09','XM-S11','XM-O07'];
+  const extraIds=[].concat(activeTk&&activeTk.kps?activeTk.kps:[],st.kpId?[st.kpId]:[]);
+  const wantIds=[...new Set(extraIds.concat(baseIds))];
+  const actKps=(S.kps||[]).filter(k=>k.st==='启用');
+  const picked=wantIds.map(id=>actKps.find(k=>k.id===id)).filter(Boolean);
+  const list=picked.length?picked:actKps.slice(0,4);
+  if(!st.kpId||!list.some(k=>k.id===st.kpId))st.kpId=list[0]?list[0].id:'';
   const recent=(S.obs||[]).slice(-4).reverse();
   const mean={独立完成:'直接过关',提示后完成:'发巩固练习',未完成:'安排补学'}[st.grade||'独立完成'];
+  let coachCard='';
+  if(activeTk){
+    const cKps=(activeTk.kps||[]).map(id=>kp(id)).filter(Boolean);
+    const tgts=(activeTk.targetMids||[]).map(m=>PEOPLE.find(p=>p.mid===m)).filter(Boolean);
+    const doneSet=new Set((S.obs||[]).filter(o=>(pp(o.mid)||{}).store===activeTk.store&&(!activeTk.kps||!activeTk.kps.length||activeTk.kps.includes(o.kpId))).map(o=>o.mid));
+    coachCard='<div class="rx-card p27-coach-card"><div class="rx-card-h"><b>本店正在辅导 · '+esc(activeTk.store)+'</b><span class="tag blue">'+esc(activeTk.st)+'</span></div>'
+      +'<div class="hint" style="margin-top:4px">重点 KP：'+(cKps.length?cKps.map(k=>esc(k.name)).join('、'):'综合实战')+'</div>'
+      +(tgts.length?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+tgts.map(p=>'<button type="button" class="rb '+(st.mid===p.mid?'':'gh')+'" style="width:auto;padding:4px 9px;font-size:12px" data-act="p27ObsPickTarget" data-mid="'+esc(p.mid)+'" data-kp="'+esc((cKps[0]&&cKps[0].id)||st.kpId)+'">'+(doneSet.has(p.mid)?'✓ ':'')+esc(p.name)+'</button>').join('')+'</div>':'')
+      +(st.fromCoachId?'<div style="margin-top:8px"><button type="button" class="link" data-act="p27ObsBackCoach" data-id="'+esc(st.fromCoachId)+'">← 返回 PC 辅导项目详情</button></div>':'')
+      +'</div>';
+  }
   return rnav('30 秒实操打卡',true)+'<div class="rx-wrap">'
+    +coachCard
     +'<div class="rx-card"><div class="rx-card-h"><b>极简 3 步实操观察</b><span class="tag ok">≤30秒</span></div>'
     +'<div class="p27-obs-steps"><span>1 选学员</span><i>→</i><span>2 选场景</span><i>→</i><span>3 选结果</span></div>'
     +'<div class="hint" style="margin-bottom:8px">不填复杂打分表，现场随手记。观察人自动记当前带教/店长「'+esc(ME.name)+'」。</div>'
@@ -176,6 +196,8 @@ function p27RnObsHtml(){
     +'</div>';
 }
 A.p27ObsOpen=()=>{R.stack.push({page:R.page,pid:R.pid});R.page='obs30';renderRN()};
+A.p27ObsPickTarget=el=>{R.obs30=Object.assign(R.obs30||{},{mid:el.dataset.mid,kpId:el.dataset.kp||(R.obs30&&R.obs30.kpId)||''});renderRN()};
+A.p27ObsBackCoach=el=>{document.body.dataset.end='pc';UI.page='coach';UI.tab.coach='辅导总览';UI.sel.coachTab='检核';render();A.ticket({dataset:{id:el.dataset.id,keepTab:'1'}})};
 A.p27ObsGrade=el=>{R.obs30=R.obs30||{};R.obs30.grade=el.dataset.v;R.obs30.mid=($('#p27_ob_mid')||{}).value||R.obs30.mid;R.obs30.kpId=($('#p27_ob_kp')||{}).value||R.obs30.kpId;R.obs30.note=($('#p27_ob_note')||{}).value||'';renderRN()};
 A.p27ObsSubmit=()=>{
   const st=R.obs30||{};
@@ -186,6 +208,6 @@ A.p27ObsSubmit=()=>{
   const res=p27AddObs({mid,kpId,dim:((kp(kpId)||{}).name||'现场实操'),observerId:ME.mid,observerName:ME.name,source:'主管现场观察',grade,voiceNote});
   if(res.error)return toast(res.error,'err');
   toast('实操打卡已记录（'+grade+'）','ok');
-  R.obs30={mid,kpId,grade:'独立完成',note:''};
+  R.obs30=Object.assign({},st,{mid,kpId,grade:'独立完成',note:''});
   renderRN();
 };

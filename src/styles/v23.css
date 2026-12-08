@@ -961,4 +961,19 @@ tr.kp-click{cursor:pointer}
 .coach-evi{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
 .coach-visit-inline{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .coach-visit-inline input{padding:4px 8px;border:1px solid var(--bd);border-radius:6px;font-size:12px}
-@media(max-width:1024px){.kc-split{grid-template-columns:1fr}.kc-left{position:static;max-height:none}.kc-kp-top{flex-wrap:wrap}.kc-ready-strip,.kc-bd-grid{grid-template-columns:1fr}}
+.coach-flt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.coach-meta-pills{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}
+.coach-kp-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.coach-kp-bar input{flex:1;min-width:180px;max-width:300px;height:30px;padding:0 10px;border:1px solid var(--bd2);border-radius:7px;font-size:12.5px}
+.coach-target-list{display:flex;flex-wrap:wrap;gap:8px}
+.coach-target-item{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--bd);border-radius:9px;background:#fafbfc;cursor:pointer;font-size:12.5px}
+.coach-target-item.on{border-color:#ffd9bf;background:#fff7f0}
+.coach-ev3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.coach-ev3-item{background:#f8fafc;border:1px solid var(--bd);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.coach-ev3-item span{font-size:11.5px;color:var(--mut)}
+.coach-ev3-item b{font-size:15px;color:var(--ink)}
+.coach-ev3-item small{font-size:11.5px;color:var(--sub)}
+.coach-ev-warn{background:#fff8ef;border:1px solid #f3dc9b;color:#8a5200;border-radius:8px;padding:8px 11px;margin-bottom:10px;font-size:12.5px;line-height:1.6}
+.coach-rx-mats{display:flex;flex-direction:column;gap:4px;margin-top:6px;padding-top:6px;border-top:1px dashed #f0d9a8;font-size:12px;color:var(--sub)}
+.p27-coach-card{border:1px solid #ffd9bf;background:linear-gradient(180deg,#fffaf5,#fff)}
+@media(max-width:1024px){.kc-split{grid-template-columns:1fr}.kc-left{position:static;max-height:none}.kc-kp-top{flex-wrap:wrap}.kc-ready-strip,.kc-bd-grid,.coach-ev3{grid-template-columns:1fr}}
