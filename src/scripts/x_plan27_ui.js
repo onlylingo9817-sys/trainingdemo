@@ -197,7 +197,7 @@ function p27RnObsHtml(){
 }
 A.p27ObsOpen=()=>{R.stack.push({page:R.page,pid:R.pid});R.page='obs30';renderRN()};
 A.p27ObsPickTarget=el=>{R.obs30=Object.assign(R.obs30||{},{mid:el.dataset.mid,kpId:el.dataset.kp||(R.obs30&&R.obs30.kpId)||''});renderRN()};
-A.p27ObsBackCoach=el=>{document.body.dataset.end='pc';UI.page='coach';UI.tab.coach='辅导总览';UI.sel.coachTab='检核';render();A.ticket({dataset:{id:el.dataset.id,keepTab:'1'}})};
+A.p27ObsBackCoach=el=>{document.body.dataset.end='pc';closeDlg();UI.page='coachDetail';UI.sel.coachTicketId=el.dataset.id;UI.sel.coachTab='检核';render();$('#main').scrollTop=0};
 A.p27ObsGrade=el=>{R.obs30=R.obs30||{};R.obs30.grade=el.dataset.v;R.obs30.mid=($('#p27_ob_mid')||{}).value||R.obs30.mid;R.obs30.kpId=($('#p27_ob_kp')||{}).value||R.obs30.kpId;R.obs30.note=($('#p27_ob_note')||{}).value||'';renderRN()};
 A.p27ObsSubmit=()=>{
   const st=R.obs30||{};

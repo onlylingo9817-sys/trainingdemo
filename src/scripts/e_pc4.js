@@ -175,8 +175,8 @@ A.coachNewManual=()=>{openDlg('新建辅导项目','<div class="hint" style="mar
 A.coachNewManualSave=()=>{const store=(($('#cm_store')||{}).value||'').trim();if(!store)return toast('请填写门店名称','err');
   const goal=(($('#cm_goal')||{}).value||'').trim();const pre=parseFloat(($('#cm_pre')||{}).value);const trig=(($('#cm_trig')||{}).value||'').trim()||'手动创建';const owner=(($('#cm_owner')||{}).value||'').trim()||'-';
   const visit=(($('#cm_visit')||{}).value||today);const x=coachNewTicket({store,proj:null,src:'手动新建',goal:goal,pre:isNaN(pre)?null:pre,trig,owner,visitDate:visit,sop:[]});
-  closeDlg();toast('已创建「'+store+'」辅导项目,可按 SOP 阶段记录现场过程','ok');UI.sel.coachTab='概览';A.ticket({dataset:{id:x.id}});render()};
-A.coachSopLog=el=>{const x=coachPlanOf(S.tickets.find(t=>t.id===el.dataset.id));if(!x)return;x.sop=x.sop||[];const v=el.dataset.v;const note=((document.getElementById('sop_note_'+el.dataset.id)||document.getElementById('sop_note')||{}).value||'').trim();x.sop.push({stage:v,t:today,who:meShort(),note});coachSave(x,null,'记录 SOP 节点:'+v,note);toast('已记录「'+v+'」','ok');A.ticket({dataset:{id:x.id}})};
+  closeDlg();toast('已创建「'+store+'」辅导项目,可按 SOP 阶段记录现场过程','ok');A.ticketOpen({dataset:{id:x.id}})};
+A.coachSopLog=el=>{const x=coachPlanOf(S.tickets.find(t=>t.id===el.dataset.id));if(!x)return;x.sop=x.sop||[];const v=el.dataset.v;const note=((document.getElementById('sop_note_'+el.dataset.id)||document.getElementById('sop_note')||{}).value||'').trim();x.sop.push({stage:v,t:today,who:meShort(),note});coachSave(x,null,'记录 SOP 节点:'+v,note);toast('已记录「'+v+'」','ok');coachRefreshDlg(x.id)};
 function mkTickets(p,n,src){
   if(!p.eff)return 0;const rows=storeRows(p).filter(r=>!metV(p,r.v)).sort((a,b)=>p.goal.main.dir==='低'?b.v-a.v:a.v-b.v).slice(0,n);let c=0;
   rows.forEach(r=>{if(S.tickets.some(t=>t.store===r.store&&t.proj===p.id))return;coachNewTicket({store:r.store,proj:p.id,src,goal:p.metric+' '+r.v+'% → '+p.target+'%',pre:r.v,trig:'目标未达成'});c++});return c}
@@ -252,9 +252,9 @@ function coachMetricRow(x){
   return '<div class="coach-metric"><span class="coach-metric-l">核心指标</span><b>'+esc(m.name)+'</b><span class="hint">辅导前 '+esc(base==null?'—':base+'%')+' → 目标 '+esc(m.target||'待定')+'</span></div>';
 }
 const COACH_STEP_TABS=['概览','计划','检核','陪跑','复测','结案'];
-function coachStepBar(x,interactive){
+function coachStepBar(x,interactive,activeTab,extraCls){
   const cur=coachStepIndex(x.st);
-  return '<div class="coach-steps">'+COACH_STEPS.map((s,i)=>'<div class="coach-step '+(i<cur?'done':i===cur?'on':'')+'"'+(interactive?' style="cursor:pointer" data-act="coachTab" data-id="'+x.id+'" data-v="'+COACH_STEP_TABS[i]+'" title="切换到「'+COACH_STEP_TABS[i]+'」"':'')+'><span>'+String(i+1).padStart(2,'0')+'</span><b>'+s[0]+'</b><small>'+s[1]+'</small></div>').join('')+'</div>';
+  return '<div class="coach-steps'+(extraCls?' '+extraCls:'')+'">'+COACH_STEPS.map((s,i)=>{const tabName=COACH_STEP_TABS[i];const viewing=activeTab&&activeTab===tabName;return '<div class="coach-step '+(i<cur?'done':i===cur?'on':'')+(viewing?' viewing':'')+'"'+(interactive?' style="cursor:pointer" data-act="coachTab" data-id="'+x.id+'" data-v="'+tabName+'" title="切换到「'+tabName+'」"':'')+'><span>'+String(i+1).padStart(2,'0')+'</span><b>'+s[0]+'</b><small>'+s[1]+'</small></div>'}).join('')+'</div>';
 }
 function coachAiSuggestions(){
   const L=tkVis().filter(x=>x.st!=='结案').map(x=>{coachPlanOf(x);const reasons=[];let score=0;
@@ -272,7 +272,7 @@ function coachAiSuggestions(){
 function coachAiHtml(){
   const L=coachAiSuggestions();if(!L.length)return '';
   return '<div class="coach-ai"><div class="coach-ai-h"><span class="ai-dot">AI</span><b>先跟哪家店</b><span class="hint">按阶段 / 缺失反馈 / 是否复测排序；只建议，不自动推进</span><button class="link" data-act="aiWhy">依据</button></div>'
-   +L.map(({x,reasons})=>'<div class="coach-ai-row"><div><b>'+esc(x.store)+'</b><span class="tag '+(x.st==='复测'?'warn':'blue')+'">'+x.st+'</span><span class="hint">'+esc(reasons.join(' · '))+'</span></div><button class="btn sm" data-act="ticket" data-id="'+x.id+'">打开</button></div>').join('')
+   +L.map(({x,reasons})=>'<div class="coach-ai-row"><div><b>'+esc(x.store)+'</b><span class="tag '+(x.st==='复测'?'warn':'blue')+'">'+x.st+'</span><span class="hint">'+esc(reasons.join(' · '))+'</span></div><button class="btn sm" data-act="ticketOpen" data-id="'+x.id+'">打开详情</button></div>').join('')
    +'</div>';
 }
 
@@ -289,12 +289,12 @@ function coachOverview(){
   });
   const metric=(l,v,h,color)=>'<div class="stat"><div class="l">'+l+'</div><div class="n" '+(color?'style="color:'+color+'"':'')+'>'+v+'</div><div class="hint">'+h+'</div></div>';
   const fltBar=L.length?'<div class="coach-flt">'+[['all','全部 '+L.length],['active','进行中 '+active.length],['retest','陪跑/待复测 '+(st.陪跑+st.复测)],['risk','待补证据/未派人 '+L.filter(x=>x.st!=='结案'&&(!x.owner||x.owner==='-'||!coachEvidenceCheck(x).followOk)).length],['closed','已结案 '+st.结案]].map(f=>'<button type="button" class="kp-view '+(flt===f[0]?'on':'')+'" data-act="coachFlt" data-v="'+f[0]+'">'+f[1]+'</button>').join('')+'</div>':'';
-  return srcBar('这页按「学 → 练 → 检 → 用 → 馈」组织入店辅导。工单绑定「门店 × 标准知识点 × 重点顾问」，串联现场 30 秒实操打卡与 14 天三层证据复测；建议只提示动作，是否推进由辅导人决定。')
+  return srcBar('这页按「学 → 练 → 检 → 用 → 馈」组织入店辅导。工单绑定「门店 × 标准知识点 × 重点顾问」，点击门店卡片进入独立详情页；建议只提示动作，是否推进由辅导人决定。')
    +((UI.role.type==='region'&&!L.length)?'<div class="card" style="border-color:#f3dc9b;background:#fffbf4"><b>当前区域还没有辅导项目</b><div class="hint" style="margin-top:4px">入店辅导来自三个入口：① 项目未达标门店、实操口径异常店或 KP 短板聚集店（见「推荐辅导店」）；② 项目结项时选「转入店辅导」；③ 右上角手动新建。</div></div>':'')
    +'<div class="coach-status">'+COACH_STEPS.map((s,i)=>'<span><b>'+s[0]+'</b><em>'+(st[s[0]]||0)+'</em></span>').join('')+'</div>'
    +'<div class="grid g4" style="margin-bottom:16px">'+metric('进行中',active.length,'另有已结案 '+st.结案+' 个')+metric('待复测',st.陪跑+st.复测,'T+7 周复盘 · T+14 复测')+metric('已有复测',done,'结案前对照三层证据')+metric('平均完成度',metrics.length?Math.round(metrics.reduce((a,b)=>a+b,0)/metrics.length)+'%':'—','按学/练/检/用/馈计算')+'</div>'
    +coachAiHtml()+fltBar
-   +(shown.length?'<div class="coach-board">'+shown.map(x=>{const next=coachNext(x);const pct=coachProgress(x);const obsN=coachScopedObs(x).length;const kpN=(x.kps||[]).length;const tgtN=(x.targetMids||[]).length;return '<div class="coach-card" data-act="ticketOpen" data-id="'+x.id+'"><div class="coach-card-h"><div><b>'+esc(x.store)+'</b><span class="tag '+(x.st==='结案'?'ok':x.st==='复测'?'warn':'blue')+'">'+x.st+'</span></div><button class="link" data-act="ticketOpen" data-id="'+x.id+'">打开 →</button></div>'+coachStepBar(x)+coachMetricRow(x)+'<div class="coach-evidence">'+esc(x.trig||'目标未达成')+' · '+esc(x.goal||'')+'</div><div class="coach-meta-pills"><span class="tag">KP '+kpN+' 个</span><span class="tag">重点顾问 '+tgtN+' 人</span><span class="tag '+(obsN?'blue':'')+'">实操打卡 '+obsN+' 条</span></div><div class="coach-next"><span class="coach-next-t">下一步</span><b>'+esc(next.t)+'</b><span>'+esc(next.d)+'</span>'+(next.act?'<button class="btn sm pri" data-act="'+next.act+'" data-id="'+x.id+'">'+next.label+'</button>':'')+'</div><div class="coach-progress"><i style="width:'+pct+'%"></i><span>完成度 '+pct+'%</span></div><div class="coach-card-f">'+(x.owner&&x.owner!=='-'?'辅导人 '+esc(x.owner):'<span class="tag warn">未派辅导人</span>')+'<span class="hint">'+esc(x.src)+(x.feedback&&x.feedback.length?' · 反馈 '+x.feedback.length+' 条':'')+'</span></div></div>'}).join('')+'</div>':'<div class="card"><div class="empty">'+(L.length?'当前筛选下没有辅导项目。':'还没有辅导项目。先从「推荐辅导店」发现一家，或从项目结项「转入店辅导」生成。')+'</div>'+(L.length?'<button class="btn" data-act="coachFlt" data-v="all">查看全部</button>':'<button class="btn pri" data-act="tab" data-k="coach" data-v="推荐辅导店">看推荐辅导店</button>')+'</div>');
+   +(shown.length?'<div class="coach-board">'+shown.map(x=>{const next=coachNext(x);const pct=coachProgress(x);const obsN=coachScopedObs(x).length;const kpN=(x.kps||[]).length;const tgtN=(x.targetMids||[]).length;return '<div class="coach-card" data-act="ticketOpen" data-id="'+x.id+'"><div class="coach-card-h"><div><b>'+esc(x.store)+'</b><span class="tag '+(x.st==='结案'?'ok':x.st==='复测'?'warn':'blue')+'">'+x.st+'</span></div><button class="link" data-act="ticketOpen" data-id="'+x.id+'">打开详情 →</button></div>'+coachMetricRow(x)+'<div class="coach-evidence">'+esc(x.trig||'目标未达成')+' · '+esc(x.goal||'')+'</div><div class="coach-meta-pills"><span class="tag">KP '+kpN+' 个</span><span class="tag">重点顾问 '+tgtN+' 人</span><span class="tag '+(obsN?'blue':'')+'">实操打卡 '+obsN+' 条</span></div><div class="coach-next"><span class="coach-next-t">下一步</span><b>'+esc(next.t)+'</b><span>'+esc(next.d)+'</span>'+(next.act?'<button class="btn sm pri" data-act="'+next.act+'" data-id="'+x.id+'">'+next.label+'</button>':'')+'</div><div class="coach-progress"><i style="width:'+pct+'%"></i><span>完成度 '+pct+'%</span></div><div class="coach-card-f">'+(x.owner&&x.owner!=='-'?'辅导人 '+esc(x.owner):'<span class="tag warn">未派辅导人</span>')+'<span class="hint">'+esc(x.src)+(x.feedback&&x.feedback.length?' · 反馈 '+x.feedback.length+' 条':'')+'</span></div></div>'}).join('')+'</div>':'<div class="card"><div class="empty">'+(L.length?'当前筛选下没有辅导项目。':'还没有辅导项目。先从「推荐辅导店」发现一家，或从项目结项「转入店辅导」生成。')+'</div>'+(L.length?'<button class="btn" data-act="coachFlt" data-v="all">查看全部</button>':'<button class="btn pri" data-act="tab" data-k="coach" data-v="推荐辅导店">看推荐辅导店</button>')+'</div>');
 }
 function coachRec(){
   const rec=recStores();
@@ -381,7 +381,43 @@ function coachPanel(x,tab){
   }
   return '';
 }
+function coachIsPageMode(){
+  return UI&&UI.page==='coachDetail'&&!document.querySelector('#mask.show #dlg.coach-dlg');
+}
+function coachOverviewBody(x){
+  const next=coachNext(x);
+  const tl=coachThreeLayer(x);
+  return '<div class="coach-next"><span class="coach-next-t">下一步</span><b>'+esc(next.t)+'</b><span>'+esc(next.d)+'</span>'+(next.act?'<button class="btn sm pri" data-act="'+next.act+'" data-id="'+x.id+'">'+next.label+'</button>':'')+'</div>'
+   +'<div class="coach-two"><div class="card" style="margin:0"><h3>学 / 练 / 检 / 用 / 馈</h3><div class="coach-pillars">'+[['学',(x.learn||[]).filter(y=>y.on).length+' 项'],['练',(x.practice||[]).filter(y=>y.on).length+' 项'],['检',((x.checks.during||[]).filter(y=>y.done).length)+' 检·'+coachScopedObs(x).length+' 打卡'],['用',(x.track||[]).filter(y=>y.on).length+' 指标'],['馈',(x.feedback||[]).length+' 条']].map(r=>'<div><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join('')+'</div></div>'
+   +'<div class="card" style="margin:0"><h3>三层证据快览 <span class="hint">实时汇总</span></h3><div class="coach-side-kv"><div><span>知识层（目标 KP）</span><b>'+(tl.knowledge.passRate!=null?tl.knowledge.passRate+'% 理论达标':'待同步测评')+'</b></div><div><span>实战层（30 秒打卡）</span><b>'+(tl.practice.rate!=null?tl.practice.rate+'% 独立完成（'+tl.practice.total+' 条）':'暂无打卡')+'</b></div><div><span>业务层（主指标）</span><b>'+(tl.business.delta!=null?(tl.business.delta>=0?'+':'')+tl.business.delta+'pt':'待录入复测值')+'</b></div><div><span>当前阶段</span><b>'+esc(x.st)+' · 建议复测日 '+esc(coachRetestDate(x))+'</b></div></div></div></div>';
+}
+function pgCoachDetail(){
+  const x=coachPlanOf(S.tickets.find(t=>t.id===(UI.sel&&UI.sel.coachTicketId))||tkVis()[0]);
+  if(!x)return '<div class="ph"><h2>入店辅导</h2><button class="btn" data-act="coachBack">← 返回入店辅导</button></div><div class="card"><div class="empty">找不到该辅导项目。</div></div>';
+  UI.sel.coachTicketId=x.id;
+  const tab=UI.sel.coachTab||'概览';
+  const pct=coachProgress(x);
+  const obsN=coachScopedObs(x).length;
+  const kps=(x.kps||[]).map(id=>kp(id)).filter(Boolean);
+  const head='<div class="coach-page-hd"><div class="coach-page-hd-l"><button class="btn sm" data-act="coachBack">← 返回辅导总览</button><h2>辅导项目 · '+esc(x.store)+'</h2><span class="tag '+(x.st==='结案'?'ok':x.st==='复测'?'warn':'blue')+'">'+esc(x.st)+'</span></div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="coachGoObs" data-id="'+x.id+'" data-store="'+esc(x.store)+'">去手机端补记 30 秒打卡 ›</button></div></div>';
+  const side='<aside class="coach-side">'
+    +'<div class="card">'+coachMetricRow(x)+'<div class="coach-progress" style="margin:10px 0 6px"><i style="width:'+pct+'%"></i><span>完成度 '+pct+'%</span></div>'
+    +'<div class="coach-side-kv"><div><span>触发证据</span><b>'+esc(x.trig||'目标未达成')+'</b></div><div><span>来源</span><b>'+esc(x.src)+'</b></div>'+(x.proj?'<div><span>关联项目</span><b><a class="link" data-act="go" data-p="detail" data-id="'+x.proj+'">'+esc(proj(x.proj).name)+'</a></b></div>':'')+'<div><span>辅导人</span><b>'+esc(x.owner||'-')+'</b></div><div><span>本店配合</span><b>'+esc(x.storeOwner||'本店店长 / 主管')+'</b></div><div><span>到店日</span><b>'+esc(x.visitDate||today)+'</b></div><div><span>建议复测</span><b>'+esc(coachRetestDate(x))+'</b></div></div></div>'
+    +'<div class="card"><h3 style="margin:0 0 8px;font-size:13.5px">目标 KP 与重点顾问</h3><div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">'+(kps.length?kps.map(k=>'<a class="tag pri" data-act="kcJumpKp" data-id="'+k.id+'" style="cursor:pointer">'+esc(k.name)+'</a>').join(''):'<span class="hint">未关联 KP</span>')+'</div>'
+    +'<div class="hint">重点顾问 <b>'+((x.targetMids||[]).length)+'</b> 人 · 本次 KP 实操打卡 <b>'+obsN+'</b> 条 · 陪跑反馈 <b>'+(x.feedback||[]).length+'</b> 条</div></div>'
+    +'<div class="card"><h3 style="margin:0 0 6px;font-size:13.5px">过程记录</h3><div class="coach-log" style="margin:0;padding:0;border:0">'+((x.log||[]).length?x.log.slice(0,6).map(l=>'<div><span>'+esc(l.t)+'</span><b>'+esc(l.who)+'</b>'+esc(l.act)+(l.note?' <span class="hint">'+esc(l.note)+'</span>':'')+'</div>').join(''):'<div class="hint">还没有记录</div>')+'</div></div>'
+    +'</aside>';
+  const main='<section class="coach-main">'+coachStepBar(x,true,tab,'coach-nav-steps')+(tab==='概览'?coachOverviewBody(x):coachPanel(x,tab))+'</section>';
+  return head+'<div class="coach-page-grid">'+side+main+'</div>';
+}
 function coachRefreshDlg(id){
+  if(coachIsPageMode()){
+    const m=$('#main');const st=m?m.scrollTop:0;
+    render();
+    const m2=$('#main');if(m2)m2.scrollTop=st;
+    return;
+  }
   const dlg=document.querySelector('#dlg');if(!dlg)return;
   const bd=dlg.querySelector('.bd');const cd=dlg.querySelector('.coach-detail');
   const s1=bd?bd.scrollTop:0,s2=cd?cd.scrollTop:0;
@@ -390,24 +426,25 @@ function coachRefreshDlg(id){
   const bd2=dlg2.querySelector('.bd');const cd2=dlg2.querySelector('.coach-detail');
   if(bd2)bd2.scrollTop=s1;if(cd2)cd2.scrollTop=s2;
 }
-A.ticketOpen=el=>{UI.sel.coachTab='概览';A.ticket(el)};
+A.coachBack=()=>{closeDlg();UI.page='coach';UI.tab.coach='辅导总览';render();const m=$('#main');if(m)m.scrollTop=0};
+A.ticketOpen=el=>{closeDlg();UI.page='coachDetail';UI.sel.coachTicketId=el.dataset.id;UI.sel.coachTab='概览';render();const m=$('#main');if(m)m.scrollTop=0};
 A.ticket=el=>{const x=coachPlanOf(S.tickets.find(t=>t.id===el.dataset.id));if(!x)return;
   UI.sel.coachTicketId=x.id;
-  const tab=UI.sel.coachTab||'概览';const next=coachNext(x);const tabs=['概览','计划','检核','陪跑','复测','结案'];
-  const body='<div class="coach-detail">'+coachStepBar(x,true)+'<div class="coach-detail-h"><div><b>'+esc(x.store)+'</b> <span class="tag '+(x.st==='结案'?'ok':'blue')+'">'+x.st+'</span></div><div class="hint">'+esc(x.src)+(x.proj?' · <a class="link" data-act="go" data-p="detail" data-id="'+x.proj+'">'+esc(proj(x.proj).name)+'</a>':'')+' · 辅导人 '+esc(x.owner||'-')+' · 配合人 '+esc(x.storeOwner||'本店店长')+'</div></div>'+'<div class="coach-evi"><span class="tag">触发证据</span><b>'+esc(x.trig||'目标未达成')+'</b> <span class="hint">· '+esc(x.goal||'')+'</span></div>'
-   +'<div class="coach-tabs">'+tabs.map(t=>'<span class="'+(tab===t?'on':'')+'" data-act="coachTab" data-id="'+x.id+'" data-v="'+t+'">'+t+'</span>').join('')+'</div>'
-   +(tab==='概览'?'<div class="coach-next"><span class="coach-next-t">下一步</span><b>'+esc(next.t)+'</b><span>'+esc(next.d)+'</span>'+(next.act?'<button class="btn sm pri" data-act="'+next.act+'" data-id="'+x.id+'">'+next.label+'</button>':'')+'</div>'+coachMetricRow(x)+'<div class="coach-two"><div class="card" style="margin:0"><h3>学 / 练 / 检 / 用 / 馈</h3><div class="coach-pillars">'+[['学',(x.learn||[]).filter(y=>y.on).length+' 项'],['练',(x.practice||[]).filter(y=>y.on).length+' 项'],['检',((x.checks.during||[]).filter(y=>y.done).length)+' 检·'+coachScopedObs(x).length+' 打卡'],['用',(x.track||[]).filter(y=>y.on).length+' 指标'],['馈',(x.feedback||[]).length+' 条']].map(r=>'<div><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join('')+'</div></div><div class="card" style="margin:0"><h3>为什么来 <span class="hint">'+esc(x.trig)+'</span></h3><div class="coach-flow">'+COACH_STEPS.map((s,i)=>'<div class="'+(i<=coachStepIndex(x.st)?'on':'')+'"><i></i><b>'+s[0]+'</b><span>'+s[1]+'</span></div>').join('')+'</div></div></div>'+coachPanel(x,'')+'':coachPanel(x,tab))
+  const tab=UI.sel.coachTab||'概览';
+  const body='<div class="coach-detail">'+coachStepBar(x,true,tab,'coach-nav-steps')+'<div class="coach-detail-h"><div><b>'+esc(x.store)+'</b> <span class="tag '+(x.st==='结案'?'ok':'blue')+'">'+x.st+'</span></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="hint">'+esc(x.src)+(x.proj?' · <a class="link" data-act="go" data-p="detail" data-id="'+x.proj+'">'+esc(proj(x.proj).name)+'</a>':'')+' · 辅导人 '+esc(x.owner||'-')+'</span><button class="btn sm" data-act="ticketOpen" data-id="'+x.id+'">独立详情页 ↗</button></div></div>'+'<div class="coach-evi"><span class="tag">触发证据</span><b>'+esc(x.trig||'目标未达成')+'</b> <span class="hint">· '+esc(x.goal||'')+'</span></div>'
+   +(tab==='概览'?coachOverviewBody(x)+coachMetricRow(x):coachPanel(x,tab))
    +'<div class="coach-log"><h4>过程记录</h4>'+((x.log||[]).length?x.log.slice(0,8).map(l=>'<div><span>'+esc(l.t)+'</span><b>'+esc(l.who)+'</b>'+esc(l.act)+(l.note?' <span class="hint">'+esc(l.note)+'</span>':'')+'</div>').join(''):'<div class="hint">还没有记录</div>')+'</div></div>';
   openDlg('辅导项目 · '+x.store,body,'<button class="btn" data-act="close">关闭</button>',true);
   const dlgBox=document.getElementById('dlg');if(dlgBox)dlgBox.classList.add('coach-dlg');
 };
+function coachGoTab(id,tab){UI.sel.coachTab=tab;if(id)UI.sel.coachTicketId=id;if(coachIsPageMode()){render();return}A.ticket({dataset:{id:id||UI.sel.coachTicketId,keepTab:'1'}})}
 A.coachFlt=el=>{UI.sel.coachFlt=el.dataset.v||'all';render()};
-A.coachTab=el=>{UI.sel.coachTab=el.dataset.v;A.ticket({dataset:{id:el.dataset.id,keepTab:'1'}})};
-A.tPlan=el=>{UI.sel.coachTab='计划';A.ticket({dataset:{id:el.dataset.id,keepTab:'1'}})};
-A.tGoStore=el=>{UI.sel.coachTab='检核';A.ticket({dataset:{id:el.dataset.id,keepTab:'1'}})};
-A.tCoaching=el=>{UI.sel.coachTab='陪跑';A.ticket({dataset:{id:el.dataset.id,keepTab:'1'}})};
-A.tRetest=el=>{UI.sel.coachTab='复测';A.ticket({dataset:{id:el.dataset.id,keepTab:'1'}})};
-A.tClose=el=>{UI.sel.coachTab='结案';A.ticket({dataset:{id:el.dataset.id,keepTab:'1'}})};
+A.coachTab=el=>coachGoTab(el.dataset.id,el.dataset.v);
+A.tPlan=el=>coachGoTab(el.dataset.id,'计划');
+A.tGoStore=el=>coachGoTab(el.dataset.id,'检核');
+A.tCoaching=el=>coachGoTab(el.dataset.id,'陪跑');
+A.tRetest=el=>coachGoTab(el.dataset.id,'复测');
+A.tClose=el=>coachGoTab(el.dataset.id,'结案');
 A.coachKpSearch=el=>{UI.sel.coachKpQ=el.value;const pos=el.selectionStart;coachRefreshDlg(el.dataset.id);const inp=document.getElementById('coach_kp_q');if(inp){inp.focus();try{inp.setSelectionRange(pos,pos)}catch(_){}}};
 A.coachKpClr=el=>{UI.sel.coachKpQ='';coachRefreshDlg(el.dataset.id)};
 A.coachToggleKp=el=>{const x=coachPlanOf(S.tickets.find(t=>t.id===el.dataset.id));if(!x)return;x.kps=x.kps||[];if(el.checked){if(!x.kps.includes(el.value))x.kps.push(el.value);x.kpsCleared=false}else{x.kps=x.kps.filter(v=>v!==el.value);if(!x.kps.length)x.kpsCleared=true}coachRefreshDlg(x.id)};
@@ -450,7 +487,7 @@ A.coachPostPreview=el=>{
   if(isNaN(v)||isNaN(pre)){dEl.className='';dEl.textContent='待填写';return}
   const d=+(v-pre).toFixed(1);dEl.className=d>=0?'coach-up':'coach-down';dEl.textContent=(d>=0?'+':'')+d+'pt';
 };
-function coachSave(x,st,act,note){if(st)x.st=st;x.log.unshift({t:today,who:meShort(),act,note:note||''});S.tickets=S.tickets.slice();if(UI.page==='coach')render();notify('辅导项目「'+x.store+'」：'+act)}
+function coachSave(x,st,act,note){if(st)x.st=st;x.log.unshift({t:today,who:meShort(),act,note:note||''});S.tickets=S.tickets.slice();if(UI.page==='coach'||UI.page==='coachDetail')render();notify('辅导项目「'+x.store+'」：'+act)}
 A.coachLearn=el=>{const x=coachPlanOf(S.tickets.find(t=>t.id===el.dataset.id));const r=(x.learn||[]).find(y=>y.name===el.value);if(r)r.on=el.checked;if(UI.page==='coach')render();coachRefreshDlg(x.id)};
 A.coachPractice=el=>{const x=coachPlanOf(S.tickets.find(t=>t.id===el.dataset.id));const r=(x.practice||[]).find(y=>y.name===el.value);if(r)r.on=el.checked;if(UI.page==='coach')render();coachRefreshDlg(x.id)};
 A.coachGoalSuggest=el=>{const x=coachPlanOf(S.tickets.find(t=>t.id===el.dataset.id));x.goalTarget='+'+(5)+'pt';if(x.track&&x.track[0])x.track[0].target=x.goalTarget;coachRefreshDlg(x.id);toast('已建议 +5pt，请根据实际调整','ok')};

@@ -71,7 +71,7 @@ function renderMenu(){
   $('#menu').innerHTML='<div class="who"><b>'+UI.role.n.split(' · ')[1]+'</b>'+UI.role.n.split(' · ')[0]+' · 数据范围:'+(UI.role.type==='region'?UI.role.region:'全国')+'</div>'
    +g('日常运营',['workbench','topics'])+it(['workbench'],'工作台','workbench','ov','<span class="tg">新</span>')+it(['topics','topic'],'课题池','topics','tp','')
    +g('知识与备料',['kc'])+it(['kc','catalog','kp','kpform','content','cedit','cdetail','qform','dform','publish'],'知识点与内容','kc','ca','')
-   +g('培训与辅导',['projects','coach'])+it(['projects','detail','form','approvals'],'学习项目','projects','pj',n?'<span class="dot">'+n+'</span>':'')+it(['coach'],'入店辅导','coach','co','')
+   +g('培训与辅导',['projects','coach'])+it(['projects','detail','form','approvals'],'学习项目','projects','pj',n?'<span class="dot">'+n+'</span>':'')+it(['coach','coachDetail'],'入店辅导','coach','co','')
    +g('看效果',['effect'])+it(['effect','overview','student','people','person'],'效果与大盘','effect','ef','')
    +g('系统',['config'])+it(['config'],'配置中心','config','cf','')
    +(UI.role.type==='boss'?'':'<details class="mg-fold"><summary class="mg">现有功能(未复刻) ▾</summary>'+['专题管理','检核任务管理','晨读管理','学堂首页配置','日志管理'].map(x=>'<div class="mi gray">'+IC.gr+'<span>'+x+'</span></div>').join('')+'</details>');
@@ -79,7 +79,7 @@ function renderMenu(){
 A.roleSwitch=el=>{UI.role=ROLES.find(r=>r.k===el.value);UI.tab={};UI.sel={};F=null;if(!PAGES_OK[UI.role.type].includes(UI.page))UI.page=(PAGES_OK[UI.role.type].includes('workbench')?'workbench':'effect');render();toast('已切换身份:'+UI.role.n+'(可见页面和数据范围随之变化)','ok')};
 function renderPC(){
   renderMenu();if(!PAGES_OK[UI.role.type].includes(UI.page))UI.page=(PAGES_OK[UI.role.type].includes('workbench')?'workbench':'effect');
-  const fn={kc:(typeof pgKnowledgeContent==='function'?pgKnowledgeContent:pgContent),workbench:pgWorkbench,overview:pgOverview,topics:pgTopics,topic:pgTopicDetail,content:pgContent,cedit:pgContentEdit,cdetail:pgContentDetail,catalog:pgCatalog,kp:pgKp,kpform:pgKpForm,qform:pgQForm,dform:pgDrForm,publish:pgPublish,projects:pgProjects,form:pgForm,detail:pgDetail,approvals:pgApprovals,coach:pgCoach,effect:pgEffect,student:pgStudent,people:(typeof pgPeople==='function'?pgPeople:pgStudent),person:(typeof pgPerson==='function'?pgPerson:pgStudent),config:pgConfig,tagmanage:pgTagManage}[UI.page];
+  const fn={kc:(typeof pgKnowledgeContent==='function'?pgKnowledgeContent:pgContent),workbench:pgWorkbench,overview:pgOverview,topics:pgTopics,topic:pgTopicDetail,content:pgContent,cedit:pgContentEdit,cdetail:pgContentDetail,catalog:pgCatalog,kp:pgKp,kpform:pgKpForm,qform:pgQForm,dform:pgDrForm,publish:pgPublish,projects:pgProjects,form:pgForm,detail:pgDetail,approvals:pgApprovals,coach:pgCoach,coachDetail:(typeof pgCoachDetail==='function'?pgCoachDetail:pgCoach),effect:pgEffect,student:pgStudent,people:(typeof pgPeople==='function'?pgPeople:pgStudent),person:(typeof pgPerson==='function'?pgPerson:pgStudent),config:pgConfig,tagmanage:pgTagManage}[UI.page];
   const m=$('#main');const st=m.scrollTop;
   const raw=(typeof aiPageGuideHtml==='function'?aiPageGuideHtml():'')+fn();
   const S='<!--DOCK_START-->',E='<!--DOCK_END-->';
