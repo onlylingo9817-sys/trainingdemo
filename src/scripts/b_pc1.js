@@ -43,7 +43,7 @@ A.bell=()=>openDlg('通知',S.notices.length?S.notices.map(n=>'<div style="paddi
 A.tab=el=>{UI.tab[el.dataset.k]=el.dataset.v;render()};
 A.go=el=>{closeDlg();UI.page=el.dataset.p;if(el.dataset.t)UI.tab[el.dataset.p]=el.dataset.t;if(el.dataset.id){UI.projId=el.dataset.id;UI.ptab=el.dataset.pt||'概览'}if(el.dataset.ef)UI.ef=el.dataset.ef;render();$('#main').scrollTop=0};
 function render(){
-  if(UI&&UI.page==='tagmanage'){UI.page='config';UI.tab=UI.tab||{};UI.tab.config='标签管理'}
+  if(UI&&UI.page==='tagmanage'){UI.page='config';UI.tab=UI.tab||{};UI.tab.config='维度体系'}
   if(document.body.dataset.end==='rn')renderRN();else renderPC();
   if(!(window.__SKIP_SAVE_UNTIL&&Date.now()<window.__SKIP_SAVE_UNTIL)&&typeof saveNow==='function'&&UI&&!saveNow()&&typeof htmlCourseStorageError==='function')htmlCourseStorageError();
 }
@@ -167,7 +167,7 @@ function pgRules(){
     ['知识点：看清单 / 补缺口 / 批量导入 / 新车克隆','✓ 全国','✓ 本区可见范围','—','—'],
     ['内容中心：生成 / 编辑 / 审核 / 定稿 / 归档','✓ 全国内容','✓ 本区内容（审核人默认本人）','—','点赞 / 点踩 / 纠错'],
     ['零售通发布：上架 / 更新上架 / 下架','✓ 全国内容','✓ 本区内容','—','看学习专区'],
-    ['标签管理：改标签树 / 合并 / 停用','✓ 配置中心 → 标签管理','—（只读使用）','—','—'],
+    ['维度体系：改知识域 / 能力项 / 合并 / 停用','✓ 配置中心 → 维度体系','—（只读使用）','—','—'],
     ['新增学习项目（含培训目标）','✓ 任意区域','✓ 仅本区','—','—'],
     ['报名审批 / 撤销资格','✓ 全部','✓ 仅自己是审批人的项目，且只审批本区学员','—','报名 / 撤销报名'],
     ['分班 / 录成绩 / 结业 / 结项','✓ 全部','✓ 本区项目','—','签到 / 看班次 / 看成绩'],
@@ -192,7 +192,7 @@ function pgRules(){
    +'<div class="card"><h3>5. 数据从哪来（哪些能改，哪些只读）</h3>'+T(['数据','产生 / 来源','在哪看或改','用在哪里'],[
     ['人员、门店、区域、入职天数','人事系统（入转调离）','配置中心 → 数据源（只读）','覆盖角色、预估人数、MID 搜索、新人判定'],
     ['知识点','业务维护；支持 CSV 批量导入、新车克隆','知识点页','内容挂载、车型矩阵、岗位画像、诊断'],
-    ['标签树','业务自主维护','配置中心 → 标签管理','知识点与内容共用分类；不用建两套'],
+    ['维度体系','业务自主维护','配置中心 → 维度体系','知识点与岗位画像共用分类；不用建两套'],
     ['话术 / 课程 / 题 / 演练','课题 / agent 出初稿 / 导入 / 手工','内容中心','定稿后可做学习任务；话术、课程可上架零售通'],
     ['上架记录','从已定稿内容上架','零售通发布','零售通「学习专区」'],
     ['指标定义、口径参数','培训部维护','配置中心 → 指标库 / 阈值与口径','培训目标的主 / 辅助指标；提交时取快照'],

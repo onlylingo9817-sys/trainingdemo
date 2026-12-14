@@ -160,7 +160,7 @@ function cListU(V){
   };
   const body=rows.length?'<div class="tw c-tw"><table class="t stk c-table"><colgroup>'+cols.map(w=>'<col'+(w?' style="width:'+w+'px"':'')+'>').join('')+'</colgroup>'+head+pg.rows.map(row).join('')+'</table></div>'+lstPager('call',pg)+batch
     :(all.length?cta('没有符合条件的内容','调整筛选或清除视图再试。','<button class="btn" data-act="cPresetClear">清除筛选</button><button class="btn pri" data-act="cNew">新增内容</button>'):cta('还没有内容','先新增一条话术或课程，或从线下资料导入。','<button class="btn pri" data-act="cNew">新增内容</button>'));
-  const tagbar='<div class="ux-tagbar"><b>按标签浏览</b><span class="hint">标签体系已停用，42 个标签下均无内容</span><a class="link" data-act="cTagInfo">了解替代方案（知识域 / 车型树）</a>'+(UI.role.type==='hq'?'<span style="flex:1"></span><a class="link" data-act="tagOpenManage">管理标签</a>':'')+'</div>';
+  const tagbar=(UI.sel.cTagIgnored||(UI.sel.caf&&UI.sel.caf.tag))?'<div class="src" style="margin-bottom:8px">原标签体系已停用，本次按全量内容展示（请改用知识点筛选）。</div>':'';
   return tagbar+fil+tool+body;
 }
 A.lstCsvC=()=>toast('导出功能沿用列表筛选结果（Demo 环境仅提示）','');

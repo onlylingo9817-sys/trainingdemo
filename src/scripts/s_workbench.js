@@ -72,7 +72,7 @@ function pgWorkbench(){
     +'<div class="p27-qs" data-act="p27AiPackOpen"><b>① 新品 / 政策变了</b><span>一次生成讲解+考题+演练草稿</span></div>'
     +'<div class="p27-qs" data-act="cNew"><b>② 写话术 / 传互动课</b><span>先写标题正文，系统自动荐知识点</span></div>'
     +'<div class="p27-qs" data-act="go" data-p="kc"><b>③ 按知识点管内容</b><span>左看 49 个知识点缺口，右管讲解、考题、演练与发布</span></div>'
-    +'<div class="p27-qs" data-act="end" data-v="rn"><b>④ 体验一线手机端</b><span>展厅 3 秒速查与 30 秒实操打卡</span></div>'
+    +'<div class="p27-qs" data-act="end" data-v="rn"><b>④ 体验一线手机端</b><span>我的能力雷达预警与 30 秒实操打卡</span></div>'
     +'</div></div>';
   return '<div class="ph"><h2>工作台 <span class="hint" style="font-weight:400">红黄灰三级收敛待办 · 按负责人直派</span></h2><button class="btn pri" data-act="p27AiPackOpen">新品/政策更新助手（AI 变更包）</button></div>'
    +flow+quick

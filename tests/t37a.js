@@ -226,7 +226,7 @@ CK('批量加入项目不抛错并清空选择',!threw8b&&pplBulkTargets().list.
 /* ===== 13. 遍历 ===== */
 fresh();startAsync('N10');A.bizCtrl({value:'warn'});A.bizClose({value:'both'});
 let errs=[];['hq','r1','r2','boss'].forEach(role=>{A.roleSwitch({value:role});PAGES_OK[UI.role.type].forEach(p=>{if(['detail','cdetail','cedit','topic','kp','kpform','qform','dform','student','person','form'].includes(p))return;UI.page=p;try{render()}catch(e){errs.push(role+'/'+p+':'+e.message)}})});
-const all=['指标库','培训类型默认值','阈值与口径','业务规则','维度体系','岗位画像','评价口径','学习包模板','内容管理','知识点规则','评审灰度','标签管理','数据源'];
+const all=['指标库','培训类型默认值','阈值与口径','业务规则','维度体系','岗位画像','评价口径','学习包模板','内容管理','知识点规则','评审灰度','数据源'];
 A.roleSwitch({value:'hq'});UI.page='config';all.forEach(t=>{UI.tab.config=t;try{render();if(document.querySelector('#main').innerHTML.length<300)errs.push('config/'+t+' 内容过短')}catch(e){errs.push('config/'+t+':'+e.message)}});
-CK('四种身份遍历所有页面、配置中心 13 个页签无异常',errs.length===0,errs.slice(0,3).join(' | '));
+CK('四种身份遍历所有页面、配置中心 12 个页签无异常',errs.length===0,errs.slice(0,3).join(' | '));
 }catch(e){L('ERR '+e.message+' @'+(e.stack||'').split('\n')[1])}

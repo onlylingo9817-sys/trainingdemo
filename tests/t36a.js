@@ -108,9 +108,9 @@ A.roleSwitch({value:'r1'});UI.page='config';render();
 CK('区域老师不能进入配置中心',UI.page!=='config');
 /* 11. 配置中心:分组 + 评审规则页 */
 A.reset();A.roleSwitch({value:'hq'});UI.page='config';
-const all=['指标库','培训类型默认值','阈值与口径','维度体系','岗位画像','评价口径','学习包模板','内容管理','知识点规则','评审灰度','标签管理','数据源'];
+const all=['指标库','培训类型默认值','阈值与口径','维度体系','岗位画像','评价口径','学习包模板','内容管理','知识点规则','评审灰度','数据源'];
 let bad=[];all.forEach(t=>{UI.tab.config=t;try{render();const m=document.querySelector('#main');const tabs=[...m.querySelectorAll('.tabs .tab')].map(e=>e.textContent.trim());if(!tabs.includes(t)||m.innerHTML.length<500)bad.push(t)}catch(e){bad.push(t+':'+e.message)}});
-CK('配置中心 12 个页签均可渲染且落在所属分组内',bad.length===0,bad.join(','));
+CK('配置中心 11 个页签均可渲染且落在所属分组内',bad.length===0,bad.join(','));
 UI.tab.config='指标库';render();
 CK('配置中心有 3 个分组栏',document.querySelectorAll('#main .wb-tabs span').length===3);
 UI.tab.config='评审灰度';render();A.rvCfgRule({dataset:{k:'policy'},checked:false});

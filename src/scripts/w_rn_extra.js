@@ -123,11 +123,13 @@ function rxTodoList(){
   const out=[];
   try{const isCtrl=(typeof personOf==='function'&&(personOf(ME.mid)||{}).group==='对照批');
     if(!isCtrl)(packsOf(ME.mid)).filter(p=>p.status!=='已完成').forEach(p=>out.push({w:3,t:'定向补学 · '+p.name,d:'截止 '+p.due,act:'rxGoPack',id:p.id,btn:'去完成'}))}catch(e){}
+  try{(S.tasks||[]).filter(t=>t.mid===ME.mid&&!['已复测','已关闭'].includes(t.state)).slice(0,3).forEach(t=>out.push({w:2.6,t:(t.kpName||t.kpCode)+' · 定向强化',d:t.reason||('截止 '+t.due),act:'rxGoTaskKp',id:t.kpId,btn:'去补练'}))}catch(e){}
   try{if(typeof rvRnTodo==='function')rvRnTodo().forEach(x=>out.push(x))}catch(e){}
   try{const mo=rxMisRows();if(mo.length)out.push({w:2,t:'错题本有 '+mo.length+' 个知识点待巩固',d:mo.filter(x=>x.recur).length+' 个复发',act:'rxGoMis',btn:'去看'})}catch(e){}
   try{const n=(S.notices||[]).filter(x=>(!x.mid||x.mid===ME.mid)&&!x.read).length;if(n)out.push({w:1,t:'你有 '+n+' 条新消息',d:'报名 / 分班 / 定向补学 / 反馈处理',act:'rxGoMsg',btn:'查看'})}catch(e){}
   return out.sort((a,b)=>b.w-a.w).slice(0,5);
 }
 A.rxGoPack=el=>{R.packId=el.dataset.id;R.page='pack';renderRN()};
+A.rxGoTaskKp=el=>{const kid=el.dataset.id;if(kid){R.adaptKp=kid;R.page='adapt';renderRN()}else rgo('adapt')};
 A.rxGoMis=()=>{R.page='mis';renderRN()};
 A.rxGoMsg=()=>{R.page='msg';renderRN()};

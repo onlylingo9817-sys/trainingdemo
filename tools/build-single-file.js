@@ -18,7 +18,7 @@ const css = [...html.matchAll(/<link\b[^>]*\bhref="([^"]+)"[^>]*>/g)]
 let output = html.replace(/<script\b[^>]*\bsrc="[^"]+"><\/script>\n?/g, '');
 output = output.replace(/<link\b[^>]*\bhref="[^"]+"[^>]*>\n?/g, '');
 output = output.replace('</head>', css.join('\n') + '\n</head>');
-output = output.replace('</body>', js.join('\n') + '\n</body>');
+output = output.replace('</body>', '<script>window.__AUTO_V6_OFFLINE__=1;</script>\n' + js.join('\n') + '\n</body>');
 
 fs.mkdirSync(outDir, { recursive: true });
 const target = path.join(outDir, '培训全链路闭环_Demo.html');

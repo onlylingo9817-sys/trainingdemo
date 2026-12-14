@@ -14,16 +14,12 @@ CK('工作台使用红灯/黄灯/灰灯三级优先级',/红灯/.test(tx())&&/�
 const tck=S.tickets[0];
 const sop=coachSopDates(tck);
 CK('线下辅导精简为 3 大核心里程碑',sop.length===3&&sop.map(x=>x.stage).join('/')==='到店前准备/现场实操/复盘跟踪');
-/* 4. 零售通展厅 3 秒速查 + 搜不到一键回流课题池 */
-document.body.dataset.end='rn';ME=PEOPLE[0];R.page='school';R.q='';renderRN();
-CK('零售通首页顶部展示展厅 3 秒速查武器库与 30 秒实操入口',/展厅 3 秒速查武器库/.test(rtx())&&/30 秒极简实操打卡/.test(rtx()));
-A.p27SearchTag({dataset:{v:'GLC'}});
-CK('快捷词筛选出实时实战话术',/命中 \d+ 条实战素材/.test(rtx()));
-const tp0=S.topics.length;
-A.p27Search({value:'不存在的2027新政策词',selectionStart:5});
-CK('搜不到时提示一键回流总部课题池',/没搜到/.test(rtx())&&!!document.querySelector('[data-act="p27MissTopic"]'));
-A.p27MissTopic({dataset:{v:'不存在的2027新政策词'}});
-CK('搜不到一键回流真实写入 S.topics',S.topics.length===tp0+1&&S.topics[0].title.includes('一线速查缺口'));
+/* 4. 零售通首页我的双圈能力预警卡 + 实测诊断页 */
+document.body.dataset.end='rn';ME=PEOPLE[0];R.page='school';renderRN();
+CK('零售通首页展示我的双圈能力预警卡与 30 秒实操入口',!!document.querySelector('#rscr .rn-v5-hero')&&/30 秒极简实操打卡/.test(rtx()));
+A.rgo({dataset:{p:'v5diag'}});
+CK('点击可进入手机端我的双圈能力诊断页',R.page==='v5diag'&&/我的双圈能力诊断/.test(rtx()));
+R.page='school';renderRN();
 /* 5. 30 秒极简实操打卡 */
 A.p27ObsOpen();
 CK('30 秒实操打卡页包含 3 步流程',R.page==='obs30'&&/极简 3 步实操观察/.test(rtx()));

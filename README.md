@@ -22,18 +22,21 @@ PORT=4174 npm run dev
 
 ```text
 src/
-  index.html          页面骨架，按顺序加载脚本
-  styles/app.css      v23 既有样式
-  styles/v23.css      v23 新增页面样式
-  scripts/            35 个脚本，按 index.html 顺序执行
-tests/                交互回归探针（按 tools/run-tests.js 的清单执行）
-tools/dev-server.js   零依赖开发服务器
-tools/build-single-file.js  可选单文件导出
-tools/run-tests.js    批量回归测试（89 组）
-docs/HANDOFF-v23.md   产品决策、历史改造与踩坑记录
-docs/KP-UX-v1.3.md    知识点模块的 UX 诊断、布局与交互 / UI 规范
-docs/KP-ARCH-STATUS.md 知识点架构现状与问题清单（对外讨论用）
-assets/spin_raw.txt   SPIN 话术清洗稿
+  index.html                  页面骨架，按顺序加载脚本（共 45 个脚本）
+  styles/app.css              既有基础样式
+  styles/v23.css              2027 收敛与 V5 合体视图样式
+  scripts/                    业务脚本（含 x_kp_v13.js 49点标准库 + x_eval_v5_bridge.js）
+tests/                        交互回归探针（按 tools/run-tests.js 清单执行）
+tools/dev-server.js           零依赖开发服务器
+tools/import-eval-v5.py       将「销售能力评估 V5」缓存转为前端数据包 x_eval_v5_data.js
+tools/build-single-file.js    可选单文件导出
+tools/run-tests.js            批量回归测试
+docs/HANDOFF-PLAN-2027.md     2027 架构升级 + V5 合体最新交接文档（现行）
+docs/HANDOFF-v23.md           v23 历史产品决策与踩坑总账
+docs/FEATURE-LIST.md          按端拆分的功能清单
+docs/kp_v13_49.csv            最新 49 条标准知识点导出表（XM-B01 ~ XM-M03）
+docs/archive/                 早期过程文档归档
+assets/spin_raw.txt           SPIN 话术清洗稿
 ```
 
 脚本顺序在 `src/index.html` 中显式声明，顺序有意义：后面的文件依赖前面建立的全局变量。新增模块时把文件放进 `src/scripts/`，并在启动脚本之前插入加载标签。
@@ -89,20 +92,14 @@ npm run build
 ## 本地开发与测试
 
 ```bash
-npm run dev        # 启动 http://127.0.0.1:4173/
+npm run dev        # 启动 http://127.0.0.1:4173/（加 ?v5=1 直达西安 V5 实测闭环）
 npm run check      # 语法 / 脚本顺序 / 启动链
-npm test           # 全量页面探针测试（当前 89 组）
+npm test           # 全量页面探针测试
+python3 tools/import-eval-v5.py  # 同步最新「销售能力评估 V5」实测数据
 ```
 
-- 源码入口：`src/index.html`。不要重新合并回单文件；`npm run build` 只用于对外分享。
-- 当前知识点页签为 4 个：总览 / 知识点库 / 候选 / 补学进度；题目与演练统一在「内容中心」维护，批量导入与新车克隆在页头抽屉，清河迁移在「配置中心 → 数据源」。
-- 当前效果追踪页签：总部 5 个（效果总览 / 人员就绪度 / 错题集 / 效果报告 / 调优与结项）、区域老师 4 个、老板 4 个；旧页签名（含「效果看板」）做了兼容映射。项目级效果在「学习项目详情 → 效果」页签内，结项决策也在那里。
-- 交互与业务决策：`docs/HANDOFF-v23.md`。改业务规则前先读第 17 节与第 22–23 节。
-- 功能清单（按端拆分、带编号，用于对外说明能力范围）：`docs/FEATURE-LIST.md`；飞书版 https://www.feishu.cn/docx/OkYcdmcVdo8GRXx4eKicobQ2nkf 。
-- 课程样例：`assets/cemn_course.md`（CEMN 讲师手册清洗稿），可直接在「内容中心 → 导入」上传/粘贴正文。
-- AI 建议是规则模拟，不是真实模型；只建议、不自动写入，采纳/忽略有留痕。替换推荐函数即可接真实模型。
-- 评审灰度在 `src/scripts/review_gray.js`，有两种方式：**先评审后定稿 / 入库**（gate）和**异步评审**（async，不阻塞定稿 / 上架 / 入库，结论事后回流为待办）。规则命中默认只「建议」评审，可在「配置中心 → 业务规则」改成「强制」。评审团成员没法登录时，发起人可「代录意见」（注明渠道）；销冠在零售通手机端投票。它与学习项目里「定稿后给学员分批下发」的学员灰度（`l_gray.js`）是两件事。
-- 「区域老师能否结项 / 回炉是否需总部确认 / 对照批能否干预」三项业务尚未拍板，做成「配置中心 → 业务规则」的可选项，默认取最保守档，改配置即生效。
-- 配置中心 13 个页签按职责分 4 组（培训项目 / 能力与评价 / 内容与知识点 / 系统）；「知识点库 v1.2」在「内容与知识点」组。
-- **知识点库 v1.2**：68 条标准知识点（P0 50 / P1 18）、5 个启用维度（车型 / 知识域 / 能力项 / 卖点分类 / 业务环节；客户场景 / 客户类型 / 竞品 / 销售阶段已停用）、四指标（覆盖度 / 可授课率 / 可考核率 / 时效健康度）、锚题/锚定演练、成绩有效期、补学任务与后台进度。数据源 `src/scripts/x_kp_v12.js`（覆盖层）+ `src/scripts/x_taxonomy.js`（v1 历史）；导出 `docs/taxonomy_v1.2.csv`。产品知识不占能力项，用卖点分类；标签已取消。
-- v1.2 知识点数据以 `src/scripts/x_kp_v12.js` 的 `KP_LIB_V12` 为准；`x_taxonomy.js` 只保留 v1 历史。批量导出用 `docs/taxonomy_v1.2.csv`。
+- **当前最新分支与基线**：`feat/plan-2027`（2027 架构收敛 + V5 实测能力评估合体）。
+- **最新知识点体系（49 点，见 `src/scripts/x_kp_v13.js` / `docs/kp_v13_49.csv`）**：在 `v13` 中已将旧版 68 条重复知识点收敛为 **49 条标准知识点（`XM-B01` ~ `XM-M03`）**，按「基础 / 产品共性 / 产品专项 / 销售旅程 / 成交交接 / 客户经营 / 交付服务 / 带教管理」8 大领域分组，并保留旧编号迁移映射。
+- **V5 实测能力评估合体（`src/scripts/x_eval_v5_bridge.js`）**：支持一键从顶部「演示数据 ▾ → 载入西安12店V5实测闭环」或「效果与大盘 → 实测闭环与开口率」导入西安 12 家门店 104 名真实顾问的 V5 90 天评估数据（5 大行为维度、17 项子指标、语料关键词开口率、三维归因、双圈能力雷达及分维导师匹配），同时保持默认示例沙盒零回归。
+- **效果追踪与菜单收敛**：PC 左侧主菜单收敛为 7 项（`工作台 / 课题池 / 知识点与内容 / 学习项目 / 入店辅导 / 效果与大盘 / 配置中心`）；「效果与大盘」内含 `效果总览 / 实测闭环与开口率 / 人员就绪度 / 错题集 / 效果报告 / 调优与结项 / 全局大盘`。
+- 详情与最新规范见 `docs/HANDOFF-PLAN-2027.md`（历史决策见 `docs/HANDOFF-v23.md`）。

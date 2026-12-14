@@ -369,15 +369,13 @@ function aiGlobalCounts(){
 }
 A.aiSnooze=el=>{const key=aiOverrideKey();const day=S.aiSnooze&&S.aiSnooze[key]||{};day[el.dataset.v]=today;S.aiSnooze=Object.assign({},S.aiSnooze||{},{[key]:day});toast('已忽略这类提醒（今天不再提示），不会改业务数据','ok');render()};
 A.aiOpen=()=>{const c=aiGlobalCounts();const row=(icon,title,desc,btn)=>'<div class="ai-row"><span class="ai-row-icon">'+icon+'</span><div class="ai-row-main"><b>'+title+'</b><div class="hint">'+desc+'</div></div><div class="ai-row-actions">'+btn+'</div></div>';
-  const sn=aiSnoozed();const cnt=(k,n)=>sn[k]?0:n;const total=cnt('imports',c.imports.length)+cnt('unlinked',c.unlinked.length)+cnt('kptag',c.kpNoTag.length)+cnt('contentTag',c.contentNoTag.length)+cnt('noMain',c.noMain.length)+cnt('tagdup',c.tagDup.length)+cnt('weak',c.weak.length)+cnt('carGap',c.carGap.length);
+  const sn=aiSnoozed();const cnt=(k,n)=>sn[k]?0:n;const total=cnt('imports',c.imports.length)+cnt('unlinked',c.unlinked.length)+cnt('contentTag',c.contentNoTag.length)+cnt('noMain',c.noMain.length)+cnt('weak',c.weak.length)+cnt('carGap',c.carGap.length);
   openDlg('AI 检查建议','<div class="ai-box"><div class="ai-box-h">'+AI_TAG+' <span class="hint">只在当前 Demo 数据上检查；'+total+' 项可处理，采纳前请核对</span></div>'
-   +'<div class="ai-batch-entry"><button class="btn sm pri" data-act="aiBatchOpen">批量预填待补项 →</button><span class="hint">一次算出 '+(c.unlinked.length+c.kpNoTag.length+c.contentNoTag.length)+' 项待补的推荐，逐条勾选后一键采纳；不勾选就不写入</span></div>'
+   +'<div class="ai-batch-entry"><button class="btn sm pri" data-act="aiBatchOpen">批量预填待补项 →</button><span class="hint">一次算出 '+(c.unlinked.length+c.contentNoTag.length)+' 项待补的推荐，逐条勾选后一键采纳；不勾选就不写入</span></div>'
    +row('📥','导入待确认 '+c.imports.length+' 批','解析后已给知识点/标签推荐，确认时逐条采纳',c.imports.length?'<button class="btn sm pri" data-act="aiGoImport">去确认</button> <button class="btn sm" data-act="aiSnooze" data-v="imports">今天忽略</button>':'')
    +row('🔗','未挂知识点的内容 '+c.unlinked.length+' 条','挂上后才能进入完备度和学员提升清单',c.unlinked.length?'<button class="btn sm" data-act="aiGoUnlinked">去挂载</button> <button class="btn sm" data-act="aiSnooze" data-v="unlinked">今天忽略</button>':'')
    +row('🎯','多知识点但没有主讲解 '+c.noMain.length+' 条','只有主讲解计入该点的可用讲解',c.noMain.length?'<button class="btn sm" data-act="aiGoNoMain">去处理</button>':'')
-   +row('🏷️','缺标签的启用知识点 '+c.kpNoTag.length+' 个','标签树和车型矩阵会漏掉它们',c.kpNoTag.length?'<button class="btn sm" data-act="aiGoKpNoTag">去补标签</button> <button class="btn sm" data-act="aiSnooze" data-v="kptag">今天忽略</button>':'')
    +row('🧩','缺内容标签 '+c.contentNoTag.length+' 条','不影响状态，但按标签检索会漏',c.contentNoTag.length?'<button class="btn sm" data-act="aiGoContent">去看内容</button>':'')
-   +row('🧹','疑似重复标签 '+c.tagDup.length+' 组','标签治理只提示，不自动合并',c.tagDup.length?'<button class="btn sm" data-act="aiGoTag">去治理</button> <button class="btn sm" data-act="aiSnooze" data-v="tagdup">今天忽略</button>':'')
    +row('🚗','空白车型 '+c.carGap.length+' 款','在售车型还没有任何知识点',c.carGap.length?'<button class="btn sm" data-act="aiGoCarGap">去检查</button>':'')
    +row('⚠️','学员集中薄弱 '+c.weak.length+' 个点','已有讲解仍弱时，优先补练/指派学习包',c.weak.length?'<button class="btn sm" data-act="aiGoWeak">去处理</button>':'')
    +row('🧑‍🏫','入店辅导：待复测 / 未反馈','陪跑要有日周月反馈，复测后才有结案依据',((typeof S!=='undefined'&&S.tickets&&S.tickets.filter(t=>t.st==='陪跑'||t.st==='复测').length)?'<button class="btn sm" data-act="aiGoCoach">去看辅导</button>':''))

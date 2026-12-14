@@ -185,7 +185,7 @@ function overLimit(aud,start,end){ // 新建项目叠加后是否超限
 /* ---------- 持久化（E1）：只存用户可变子集，不存可从种子重算的理想态 ---------- */
 const LS_KEY='trainingdemo.save.v1';
 const LS_SCHEMA=1;
-const LS_FIELDS=['kps','contents','qs','drills','topics','projects','apps','classes','results','learn','tickets','packs','fbk','aiLog','PTAGS','cfg','cfgV','kpCand','cimps','feedback','aiSnooze','rvw','ctrlHit','baselines','bindings','obs','rubrics','actPacks','champFb'];
+const LS_FIELDS=['kps','contents','qs','drills','topics','projects','apps','classes','results','learn','tickets','packs','fbk','aiLog','PTAGS','cfg','cfgV','kpCand','cimps','feedback','aiSnooze','rvw','ctrlHit','baselines','bindings','obs','rubrics','actPacks','champFb','profiles','evalMap','evalProbes'];
 function saveNow(){
   try{
     const data={schema:LS_SCHEMA,today:today,at:new Date().toISOString()};

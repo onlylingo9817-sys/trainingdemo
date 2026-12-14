@@ -196,7 +196,9 @@ function kcRightKpPane(k){
     +'<div class="kc-rs-item '+(s.main?'kc-rs-ok':'kc-rs-err')+'"><b>① 核心主讲解</b><span>'+(s.main?esc(s.main.title.slice(0,26)):s.anyMain?'主讲解未定稿':'尚未指定主讲解')+'</span></div>'
     +'<div class="kc-rs-item '+(s.aq>=s.needQ?'kc-rs-ok':'kc-rs-warn')+'"><b>② 核心测评题</b><span>'+s.aq+' / '+s.needQ+' 道已定稿</span></div>'
     +'<div class="kc-rs-item '+((s.needD===0||s.ad>=s.needD)?'kc-rs-ok':'kc-rs-warn')+'"><b>③ 过关情景演练</b><span>'+(s.needD?s.ad+' / '+s.needD+' 场已定稿':'当前知识点免演练')+'</span></div>'
-    +'</div></div>';
+    +'</div>'
+    +(typeof v5KpEvalStripHtml==='function'?v5KpEvalStripHtml(k):'')
+    +'</div>';
 
   const actBar='<div class="kc-act-bar">'
     +'<div class="kc-kind-pills">'

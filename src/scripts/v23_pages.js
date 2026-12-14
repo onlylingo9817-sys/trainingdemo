@@ -7,17 +7,26 @@ const v23EmptyCta=(what)=>cta('还没有'+what,'v23 的理想态数据(维度、
 A.v23Load=()=>{A.reset();A.roleSwitch({value:UI.role.k});UI.page='effect';UI.tab.effect='就绪度'};
 /* ---------- 通用小组件 ---------- */
 function v23Radar(items,opt){
-  /* items: [{label,val,target}] val/target 0-100 */
+  /* items: [{label,val,target,innerVal?}] val/target/innerVal 0-100 */
   opt=opt||{};const n=items.length;const W=opt.w||300,H=opt.h||280,cx=W/2,cy=H/2+4,R=opt.r||104;
   if(!n)return '<div class="hint">没有画像项</div>';
   const pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/n;const rr=R*v/100;return [cx+rr*Math.cos(a),cy+rr*Math.sin(a)]};
+  const hasDual=items.some(it=>it.innerVal!=null);
   let s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:'+W+'px">';
   [25,50,75,100].forEach(g=>{s+='<polygon points="'+items.map((_,i)=>pt(i,g).join(',')).join(' ')+'" fill="none" stroke="#eef0f4" stroke-width="1"/>'});
   items.forEach((_,i)=>{const p=pt(i,100);s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+p[0]+'" y2="'+p[1]+'" stroke="#eef0f4"/>'});
-  s+='<polygon points="'+items.map((it,i)=>pt(i,Math.min(100,it.target||100)).join(',')).join(' ')+'" fill="none" stroke="#98a2b3" stroke-width="1.4" stroke-dasharray="4 3"/>';
-  s+='<polygon points="'+items.map((it,i)=>pt(i,Math.max(0,Math.min(100,it.val||0))).join(',')).join(' ')+'" fill="rgba(255,103,0,.16)" stroke="#ff6700" stroke-width="2"/>';
-  items.forEach((it,i)=>{const p=pt(i,Math.max(0,Math.min(100,it.val||0)));s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3" fill="#ff6700"/>';
-    const lp=pt(i,124);s+='<text x="'+lp[0]+'" y="'+lp[1]+'" font-size="10.5" fill="#667085" text-anchor="middle" dominant-baseline="middle">'+esc(it.short||it.label)+'</text>'});
+  s+='<polygon points="'+items.map((it,i)=>pt(i,Math.min(100,it.target||100)).join(',')).join(' ')+'" fill="none" stroke="#98a2b3" stroke-width="1.3" stroke-dasharray="4 3"/>';
+  if(hasDual){
+    s+='<polygon points="'+items.map((it,i)=>pt(i,Math.max(0,Math.min(100,it.val||0))).join(',')).join(' ')+'" fill="rgba(43,111,224,.10)" stroke="#2b6fe0" stroke-width="1.8"/>';
+    s+='<polygon points="'+items.map((it,i)=>pt(i,Math.max(0,Math.min(100,it.innerVal!=null?it.innerVal:(it.val||0)))).join(',')).join(' ')+'" fill="rgba(255,103,0,.22)" stroke="#ff6700" stroke-width="2.2"/>';
+    items.forEach((it,i)=>{const iv=it.innerVal!=null?it.innerVal:(it.val||0);const p=pt(i,Math.max(0,Math.min(100,iv)));const gap=(it.val||0)-iv>=15;
+      s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(gap?4.2:3)+'" fill="'+(gap?'#e5484d':'#ff6700')+'"/>';
+      const lp=pt(i,124);s+='<text x="'+lp[0]+'" y="'+lp[1]+'" font-size="10.5" fill="'+(gap?'#c8323a':'#667085')+'" font-weight="'+(gap?'700':'400')+'" text-anchor="middle" dominant-baseline="middle">'+esc(it.short||it.label)+'</text>'});
+  }else{
+    s+='<polygon points="'+items.map((it,i)=>pt(i,Math.max(0,Math.min(100,it.val||0))).join(',')).join(' ')+'" fill="rgba(255,103,0,.16)" stroke="#ff6700" stroke-width="2"/>';
+    items.forEach((it,i)=>{const p=pt(i,Math.max(0,Math.min(100,it.val||0)));s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3" fill="#ff6700"/>';
+      const lp=pt(i,124);s+='<text x="'+lp[0]+'" y="'+lp[1]+'" font-size="10.5" fill="#667085" text-anchor="middle" dominant-baseline="middle">'+esc(it.short||it.label)+'</text>'});
+  }
   return s+'</svg>';
 }
 function v23QuadSvg(rows,opt){
@@ -126,7 +135,8 @@ function pgStudent(){
   if(v23Empty()){UI.page='effect';UI.tab.effect='就绪度';return pgEffect()}
   const l=lrnOf(UI.stuMid)||S.lrn[0];if(!l){UI.page='effect';return pgEffect()}
   const r=v23Readiness(l.mid,l.tier);const mo=misOf(l.mid);
-  const radarItems=r.items.map(i=>({label:i.item.label,short:i.item.label.replace(/\(.*?\)/g,'').slice(0,6),val:i.mean,target:i.item.target}));
+  const radarItems=r.items.map(i=>{const dual=typeof v5DualItemScores==='function'?v5DualItemScores(l.mid,i.item,i.mean):{outer:i.mean,inner:null};return {label:i.item.label,short:i.item.label.replace(/\(.*?\)/g,'').slice(0,6),val:dual.outer,innerVal:dual.inner,target:i.item.target,weight:i.item.weight}});
+  const v5Extra=typeof v5StudentExtraHtml==='function'?v5StudentExtraHtml(l.mid):'';
   const outRows=[{k:'近 4 周',v:outSum(l.mid,V23_NWK-4,V23_NWK-1)},{k:'前 4 周',v:outSum(l.mid,V23_NWK-8,V23_NWK-5)}];
   /* 证据流水:测评 / 演练 / 人工评价 / 自评 来自 S.ev;实战行为来自 S.beh(取每个知识点最近一个有样本的周) */
   const evList=[];
@@ -155,8 +165,9 @@ function pgStudent(){
     +'<div>学习包<b style="font-size:13px">'+pks.length+' 个</b></div>'
     +'</div><div class="hint" style="margin-top:6px">判定按「'+l.tier+'」档:及格线 '+v23Goal(l.tier).pass+' · 优秀线 '+v23Goal(l.tier).good+'(目标达成率)'+(v23ChampOf(l.mid)?';当期销冠(' + v23ChampPeriod() + ' 期),按月滚动评定,可进可出':'')+'</div></div>'+v23JudgeTag(r.ach,l.tier)+'</div></div>'
    +(dualRows.length?'<div class="card"><h3>双轨能力状态 <span class="hint">理论分（锚题）与实战胜任态（演练/现场观察）分开表达 + 证据完整度</span></h3><div class="tw"><table class="t"><tr><th>重点知识点</th><th>理论掌握分</th><th>实战胜任态</th><th>综合状态</th><th>证据完整度</th></tr>'+dualRows.map(d=>'<tr><td><a class="link" data-act="kpOpen" data-id="'+d.k.id+'">'+esc(d.k.name)+'</a></td><td>'+(d.ev.theoryScore==null?'—':d.ev.theoryScore)+'</td><td>'+esc(d.ev.practiceState)+'</td><td><span class="tag '+(d.ev.status5==='已胜任'?'ok':d.ev.status5==='会背待验证'?'blue':'warn')+'">'+esc(d.ev.status5)+'</span></td><td><span class="tag">'+esc(confLbl(d.ev.confidence))+'</span></td></tr>').join('')+'</table></div></div>':'')
-   +'<div class="rd-grid"><div class="card"><h3>画像雷达 <span class="hint">实线 = 当前,虚线 = 目标等级</span></h3>'
-     +'<div class="rd-radar">'+v23Radar(radarItems)+'<div class="rd-legend">'+r.items.map(i=>'<div><i style="background:'+v23RdyColor(i.mean)+'"></i>'+esc(i.item.label)+' <span class="hint">'+i.item.weight+'% · '+(i.mean==null?'无证据':Math.round(i.mean))+'/'+i.item.target+'</span></div>').join('')+'</div></div></div>'
+   +v5Extra
+   +'<div class="rd-grid"><div class="card"><h3>双圈能力雷达 <span class="hint">蓝外圈 = 学/考掌握度 · 橙内圈 = 实战开口/行为（凹角高亮预警）· 虚线 = 目标</span></h3>'
+     +'<div class="rd-radar">'+v23Radar(radarItems)+'<div class="rd-legend">'+radarItems.map(i=>{const gap=i.val!=null&&i.innerVal!=null&&(i.val-i.innerVal>=15);return '<div><i style="background:'+(gap?'#e5484d':v23RdyColor(i.innerVal!=null?i.innerVal:i.val))+'"></i>'+esc(i.label)+' <span class="hint">'+i.weight+'% · 学/考 '+(i.val==null?'—':i.val)+' · 实战 '+(i.innerVal==null?'—':i.innerVal)+(gap?' <b style="color:#c8323a">凹角!</b>':'')+'</span></div>'}).join('')+'</div></div></div>'
      +'<div class="card"><h3>业务结果(周度漏斗)</h3>'
      +'<table class="t"><tr><th>区间</th><th>邀约</th><th>到店</th><th>试驾</th><th>报价</th><th>锁单</th></tr>'
      +outRows.map(x=>'<tr><td>'+x.k+'</td>'+['邀约','到店','试驾','报价','锁单'].map(k=>'<td'+(k==='锁单'?' style="font-weight:650"':'')+'>'+x.v[k]+'</td>').join('')+'</tr>').join('')+'</table>'
@@ -542,14 +553,24 @@ function cfgProfile(){
   const hit=(it)=>pfKps(it);
   return srcBar('岗位标准回答：这个岗位最该会什么、各占多少分。这里用 4 个业务能力项（探需 / 场景化讲车 / 顾虑解除 / 带人辅导）+ 产品知识（按知识域）；与知识点库同一套，不允许另起名字。改权重会立刻影响这个岗位所有人的就绪度，保存前会给出影响人数。权重合计必须 = 100。<b>销冠不是岗位档</b>，是按月滚动评定的动态身份（见页底），不定目标线。')
    +'<div class="fil"><span class="hint">岗位档</span>'+V23_TIER.map(t=>'<span class="'+(tier===t?'tag pri':'tag')+'" style="cursor:pointer;padding:3px 12px" data-act="pfTier" data-v="'+t+'">'+t+' · '+S.lrn.filter(l=>l.tier===t).length+' 人</span>').join('')+'</div>'
-   +'<div class="card"><h3>'+tier+' 画像 <span class="pf-sum '+(ok?'ok':'err')+'">权重合计 '+ws+(ok?' ✓':' ≠ 100,无法保存')+'</span></h3>'
+   +'<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px"><h3 style="margin:0">'+tier+' 画像 <span class="pf-sum '+(ok?'ok':'err')+'">权重合计 '+ws+(ok?' ✓':' ≠ 100,无法保存')+'</span></h3><div style="display:flex;gap:6px;flex-wrap:wrap">'+(typeof A.pfUpgrade5Dim==='function'?'<button class="btn sm" data-act="pfUpgrade5Dim">一键升级为全链路 5 维画像</button>':'')+(typeof A.pfAddDim==='function'?'<button class="btn sm pri" data-act="pfAddDim">+ 新增画像维度</button>':'')+'</div></div>'
    +'<div class="hint" style="margin-bottom:8px">'+esc(p.note||'')+'</div>'
-   +'<div class="pf-item" style="border-top:0"><div class="hint">能力项(选择器 → 命中知识点)</div><div class="hint">权重</div><div class="hint">目标等级</div><div class="hint">命中</div></div>'
+   +'<div class="pf-item" style="border-top:0"><div class="hint">画像维度名称 &amp; 命中规则（支持按能力项 / 知识域自动命中 + 手动微调知识点）</div><div class="hint">权重</div><div class="hint">目标等级</div><div class="hint">关联知识点 / 操作</div></div>'
    +p.items.map((it,i)=>{const ks=hit(it);
-     return '<div class="pf-item"><div class="sel"><b>'+esc(it.label)+'</b><em>'+it.vals.map(v=>'能力项 = '+dimLabel('Dab',v)).join(' 或 ')+'</em></div>'
+     const dObj=it.dim&&it.dim!=='manual'?dimOf(it.dim):null;
+     const valOpts=dObj?(dObj.values||[]).filter(v=>v.status!=='off'):[];
+     const curVid=(it.vals&&it.vals[0])||'';
+     const modN=(it.extraKps?it.extraKps.length:0)+(it.excludeKps?it.excludeKps.length:0);
+     return '<div class="pf-item"><div class="sel">'
+       +'<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'
+       +'<input type="text" value="'+esc(it.label)+'" data-wc="pfChgDim" data-i="'+i+'" data-k="label" style="width:150px;height:28px;border:1px solid var(--bd2);border-radius:6px;padding:0 8px;font-weight:600;font-size:12.5px">'
+       +'<select data-wc="pfChgDim" data-i="'+i+'" data-k="dim" style="height:28px;border:1px solid var(--bd2);border-radius:6px;padding:0 6px;font-size:12px"><option value="Dab" '+(it.dim==='Dab'?'selected':'')+'>按能力项</option><option value="Ddomain" '+(it.dim==='Ddomain'?'selected':'')+'>按知识域</option><option value="manual" '+(it.dim==='manual'?'selected':'')+'>仅手动指定</option></select>'
+       +(it.dim!=='manual'&&valOpts.length?'<select data-wc="pfChgDim" data-i="'+i+'" data-k="val" style="height:28px;border:1px solid var(--bd2);border-radius:6px;padding:0 6px;font-size:12px">'+valOpts.map(v=>'<option value="'+esc(v.id)+'" '+(curVid===v.id?'selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select>':'')
+       +'</div>'
+       +'<em>'+(it.dim==='manual'?'仅手动勾选知识点':('规则：'+(dimLabel(it.dim,curVid)||(it.valNames||[]).join('/')||'未选')))+(modN?' · 已微调 '+modN+' 点':'')+'</em></div>'
       +'<div><input type="number" min="0" max="100" value="'+it.weight+'" data-wc="pfEdit" data-i="'+i+'" data-k="weight"></div>'
       +'<div><input type="number" min="0" max="100" value="'+it.target+'" data-wc="pfEdit" data-i="'+i+'" data-k="target"></div>'
-      +'<div><span class="tag '+(ks.length?'ok':'err')+'">'+ks.length+' 个知识点</span></div></div>'}).join('')
+      +'<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button type="button" class="btn sm" data-act="pfPickKps" data-i="'+i+'">'+ks.length+' 点 · 调整</button>'+(p.items.length>1?'<button type="button" class="btn sm err" data-act="pfDelDim" data-i="'+i+'">删</button>':'')+'</div></div>'}).join('')
    +'<div class="hint" style="margin-top:10px">预览:当前 '+nPeople+' 位「'+tier+'」。改权重 / 目标会<b>立刻影响</b>他们的就绪度(保存时给影响预估并生成配置版本)。</div>'
    +'<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #e5e6eb"><b style="font-size:13px">等级带(目标达成率判定)</b><div class="fgrid" style="margin-top:8px">'
      +'<div class="fld"><label>及格线</label><input type="number" min="1" max="100" value="'+v23Goal(tier).pass+'" data-wc="pfGoal" data-k="pass"><div class="fh">目标达成率 ≥ 及格线 → 达标</div></div>'
@@ -623,7 +644,8 @@ function cfgEval(){
    +'<div class="card" style="border-color:var(--pri)"><h3>影响预估与保存</h3>'
    +'<div class="hint" style="margin-bottom:10px">点「预估影响」用上面的新值重算全体就绪度,与当前值对比,不写入;确认后「保存」才生成配置版本。</div>'
    +'<button class="btn" data-act="ceEst">预估影响</button> <button class="btn pri" data-act="ceSave">保存并生成配置版本</button> <button class="btn" data-act="ceReset">还原为当前值</button>'
-   +'<div id="ce_est" style="margin-top:12px"></div></div>';
+   +'<div id="ce_est" style="margin-top:12px"></div></div>'
+   +(typeof v5EvalMapConfigHtml==='function'?v5EvalMapConfigHtml():'');
 }
 A.ceChange=()=>{};
 function ceRead(){
@@ -971,7 +993,15 @@ function pgPerson(){
      :'<div class="hint">没有参与任何学习项目。要么不在覆盖名单内，要么还没被下发。</div>')+'</div>';
   const coach=(function(){const ts=(S.tickets||[]).filter(t=>t.store===p.store);return '<div class="card"><h3>辅导与记录 <span class="hint">该门店的入店辅导</span></h3>'
     +(ts.length?ts.map(t=>'<div style="padding:6px 0;border-top:1px solid #f2f3f5"><b>'+esc(t.store)+'</b> <span class="tag '+(t.st==='结案'?'ok':'blue')+'">'+t.st+'</span> <span class="hint">'+esc(t.goal||'')+'</span> <a class="link" data-act="ticket" data-id="'+t.id+'">打开辅导</a></div>').join(''):'<div class="hint">该门店没有在途或历史辅导记录。</div>')+'</div>'})();
-  return head+hero+next+learn+pplEffectCard(p,projs)+coach+'<div class="card"><h3>能力与证据 <span class="hint">与就绪度页、零售通同一套数</span></h3>'
+  const v5Extra=typeof v5StudentExtraHtml==='function'?v5StudentExtraHtml(p.mid):'';
+  let dualRadarCard='';
+  if(p.hasEvidence&&p.tier){
+    const rr=v23Readiness(p.mid,p.tier);
+    const ri=rr.items.map(i=>{const dual=typeof v5DualItemScores==='function'?v5DualItemScores(p.mid,i.item,i.mean):{outer:i.mean,inner:null};return {label:i.item.label,short:i.item.label.replace(/\(.*?\)/g,'').slice(0,6),val:dual.outer,innerVal:dual.inner,target:i.item.target,weight:i.item.weight}});
+    dualRadarCard='<div class="card"><h3>双圈能力雷达 <span class="hint">蓝外圈 = 学/考掌握度 · 橙内圈 = 实战开口/行为（凹角高亮预警）</span></h3>'
+      +'<div class="rd-radar">'+v23Radar(ri)+'<div class="rd-legend">'+ri.map(i=>{const gap=i.val!=null&&i.innerVal!=null&&(i.val-i.innerVal>=15);return '<div><i style="background:'+(gap?'#e5484d':v23RdyColor(i.innerVal!=null?i.innerVal:i.val))+'"></i>'+esc(i.label)+' <span class="hint">'+i.weight+'% · 学/考 '+(i.val==null?'—':i.val)+' · 实战 '+(i.innerVal==null?'—':i.innerVal)+(gap?' <b style="color:#c8323a">凹角!</b>':'')+'</span></div>'}).join('')+'</div></div></div>';
+  }
+  return head+hero+v5Extra+dualRadarCard+next+learn+pplEffectCard(p,projs)+coach+'<div class="card"><h3>能力与证据 <span class="hint">与就绪度页、零售通同一套数</span></h3>'
    +(p.hasEvidence&&p.tier?'<button class="btn sm" data-act="pplStudent" data-mid="'+p.mid+'">打开完整画像 / 证据流水 / 错题</button>':'<div class="hint">这位同事还没有证据数据（只在人事主数据里），所以没有画像可看。</div>')+'</div>';
 }
 A.pplStudent=el=>{UI.page='student';UI.stuMid=el.dataset.mid;render()};

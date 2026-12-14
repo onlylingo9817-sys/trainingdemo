@@ -36,14 +36,12 @@ CK('区域老师不能回滚配置',S.cfgV.length===v1);
 UI.page='effect';UI.tab.effect='调优';UI.tab.tune='诊断';render();
 CK('区域老师调优页无「一键创建调整项」按钮',![...document.querySelectorAll('#main button,#main a')].some(e=>/一键创建调整项/.test(e.innerText)));
 
-/* 4. 标签管理入口：区域老师隐藏，总部可见 */
+/* 4. 废弃标签提示条已从内容列表移除；区域老师无配置中心权限 */
 UI.page='content';UI.tab.content='全部内容';render();
-CK('区域老师无「管理标签」按钮',![...document.querySelectorAll('#main button,#main a')].some(e=>/管理标签/.test(e.innerText)));
+CK('内容页已移除废弃的按标签浏览提示条',!/标签体系已停用/.test(tx()));
 A.roleSwitch({value:'hq'});
-UI.page='content';UI.tab.content='全部内容';render();
-CK('总部有「管理标签」按钮',[...document.querySelectorAll('#main button,#main a')].some(e=>/管理标签/.test(e.innerText)));
-A.tagOpenManage();render();
-CK('总部可进入配置中心标签管理',UI.page==='config'&&UI.tab.config==='标签管理');
+UI.page='config';UI.tab.config='维度体系';render();
+CK('总部可进入配置中心维度体系',UI.page==='config'&&UI.tab.config==='维度体系');
 
 /* 5. 工作台候选落点 */
 A.roleSwitch({value:'hq'});UI.page='workbench';render();

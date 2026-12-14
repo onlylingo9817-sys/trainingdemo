@@ -232,16 +232,41 @@ const V23_PROFILE_SEED=[
 ];
 function v23Profiles(){
   S.profiles=JSON.parse(JSON.stringify(V23_PROFILE_SEED));
+  const alias={Ddomain:{'产品知识':'本品知识'},Dab:{'场景化讲车':'产品讲解','试驾引导':'试乘试驾'}};
   /* 画像项的 vals 用业务名书写,装载时解析成维度值的稳定 id */
   S.profiles.forEach(p=>p.items.forEach(it=>{
-    it.vals=it.vals.map(n=>dimIdByName(it.dim,n)).filter(Boolean);
+    it.valNames=it.vals.slice();
+    it.extraKps=it.extraKps||[];
+    it.excludeKps=it.excludeKps||[];
+    it.vals=it.vals.map(n=>dimIdByName(it.dim,n)||dimIdByName(it.dim,(alias[it.dim]||{})[n]||n)).filter(Boolean);
   }));
   return S.profiles;
 }
 const pfOf=tier=>(S.profiles||[]).find(p=>p.role===tier)||(S.profiles||[])[0]||{id:'',role:tier||'',items:[],note:''};
-/* 画像项 → 命中的知识点 */
-/* 选择器语义:维度值之间是「或」(命中任一值即归入);树形维度选父节点会连子孙一起命中 */
-function pfKps(item){return S.kps.filter(k=>k.st==='启用'&&item.vals.some(v=>kpHasDim(k,item.dim,v)))}
+/* 画像项 → 命中的知识点（支持规则命中 + 手动追加/排除微调） */
+function pfRuleKps(item){
+  if(!item||item.dim==='manual')return [];
+  const names=(item.vals||[]).map(v=>dimLabel(item.dim,v)).concat(item.valNames||[]).filter(Boolean);
+  const aliasMap={'本品知识':['本品知识','产品知识'],'产品知识':['产品知识','本品知识'],'产品讲解':['产品讲解','场景化讲车'],'场景化讲车':['场景化讲车','产品讲解'],'试乘试驾':['试乘试驾','试驾引导'],'试驾引导':['试驾引导','试乘试驾']};
+  const expanded=new Set();
+  names.forEach(n=>(aliasMap[n]||[n]).forEach(x=>expanded.add(x)));
+  return S.kps.filter(k=>{
+    if(k.st!=='启用')return false;
+    if((item.vals||[]).some(v=>kpHasDim(k,item.dim,v)))return true;
+    if(item.dim==='Ddomain'&&k.domain&&expanded.has(k.domain))return true;
+    if(item.dim==='Dab'&&k.ability&&expanded.has(k.ability))return true;
+    return false;
+  });
+}
+function pfKps(item){
+  if(!item)return [];
+  const ex=new Set(item.excludeKps||[]);
+  const add=new Set(item.extraKps||[]);
+  const base=pfRuleKps(item);
+  const ids=new Set(base.map(k=>k.id).filter(id=>!ex.has(id)));
+  add.forEach(id=>{if(!ex.has(id))ids.add(id)});
+  return S.kps.filter(k=>k.st==='启用'&&ids.has(k.id));
+}
 const pfWsum=p=>((p&&p.items)||[]).reduce((a,x)=>a+x.weight,0);
 
 /* ---------- 4. 学员与门店(6 店 / 40 人 / 12 周) ---------- */
